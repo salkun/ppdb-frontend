@@ -134,7 +134,7 @@ class AdminPpdbController extends Controller
             'scope' => ['required', 'in:dashboard,landing'],
             'enabled' => ['required', 'boolean'],
             'title' => ['required_if:enabled,1', 'nullable', 'string', 'max:150'],
-            'message' => ['required_if:enabled,1', 'nullable', 'string', 'max:5000'],
+            'message' => ['required_if:enabled,1', 'nullable', 'string'],
         ], [
             'title.required_if' => 'Judul wajib diisi saat pengumuman diaktifkan.',
             'message.required_if' => 'Isi pengumuman wajib diisi saat pengumuman diaktifkan.',

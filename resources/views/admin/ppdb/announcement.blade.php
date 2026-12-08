@@ -3,6 +3,31 @@
 @section('title', 'Pengumuman')
 @section('header_title', 'Pengumuman')
 
+@push('styles')
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+<style>
+    .ql-toolbar.ql-snow {
+        border-top-left-radius: 0.5rem;
+        border-top-right-radius: 0.5rem;
+        border-color: #dee2e6;
+        background: #f8fafc;
+    }
+    .ql-container.ql-snow {
+        border-bottom-left-radius: 0.5rem;
+        border-bottom-right-radius: 0.5rem;
+        border-color: #dee2e6;
+        font-family: inherit;
+        font-size: 0.95rem;
+        min-height: 200px;
+    }
+    .ql-editor img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+    }
+</style>
+@endpush
+
 @php
     $sections = [
         'landing' => [
@@ -37,7 +62,7 @@
                         </div>
                     </div>
 
-                    <form method="POST" action="{{ route('admin.ppdb.announcement.save') }}">
+                    <form method="POST" action="{{ route('admin.ppdb.announcement.save') }}" class="announcement-form" data-scope="{{ $scope }}">
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="scope" value="{{ $scope }}">
@@ -54,9 +79,15 @@
                         </div>
 
                         <div class="mb-4">
-                            <label for="message_{{ $scope }}" class="form-label fw-semibold">Isi pengumuman</label>
-                            <textarea class="form-control" id="message_{{ $scope }}" name="message" rows="6" maxlength="5000" placeholder="Tuliskan informasi yang perlu diketahui...">{{ $isActive ? old('message') : $data['message'] }}</textarea>
-                            <div class="form-text">Baris baru akan dipertahankan saat pengumuman ditampilkan.</div>
+                            <label class="form-label fw-semibold">Isi pengumuman</label>
+                            <!-- Hidden input untuk menampung HTML dari Quill -->
+                            <input type="hidden" id="message_{{ $scope }}" name="message" value="{{ $isActive ? old('message') : $data['message'] }}">
+                            
+                            <!-- Editor container -->
+                            <div id="editor_{{ $scope }}">
+                                {!! $isActive ? old('message') : $data['message'] !!}
+                            </div>
+                            <div class="form-text mt-2">Mendukung format teks tebal/miring, heading, daftar list, tautan link, dan insert gambar (poster/brosur).</div>
                         </div>
 
                         <button type="submit" class="btn btn-primary fw-semibold d-inline-flex align-items-center gap-2">
@@ -70,3 +101,55 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const toolbarOptions = [
+            [{ 'header': [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ 'color': [] }, { 'background': [] }],
+            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+            [{ 'align': [] }],
+            ['link', 'image'],
+            ['clean']
+        ];
+
+        const scopes = ['landing', 'dashboard'];
+        const editors = {};
+
+        scopes.forEach(scope => {
+            const container = document.getElementById('editor_' + scope);
+            if (!container) return;
+
+            editors[scope] = new Quill('#editor_' + scope, {
+                theme: 'snow',
+                placeholder: 'Tuliskan informasi pengumuman di sini...',
+                modules: {
+                    toolbar: toolbarOptions
+                }
+            });
+        });
+
+        // Sync HTML dari editor ke hidden input saat submit form
+        document.querySelectorAll('.announcement-form').forEach(form => {
+            form.addEventListener('submit', function () {
+                const scope = this.getAttribute('data-scope');
+                const editor = editors[scope];
+                const input = document.getElementById('message_' + scope);
+
+                if (editor && input) {
+                    // Jika editor kosong (hanya whitespace / newline bawaan Quill), set empty string
+                    const text = editor.getText().trim();
+                    if (!text && editor.root.innerHTML === '<p><br></p>') {
+                        input.value = '';
+                    } else {
+                        input.value = editor.root.innerHTML;
+                    }
+                }
+            });
+        });
+    });
+</script>
+@endpush

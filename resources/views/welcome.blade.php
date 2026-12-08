@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Penerimaan Murid Baru â€” SMPS2 Al-Muhajirin')
+@section('title', 'Penerimaan Murid Baru - SMPS2 Al-Muhajirin')
 
 @push('styles')
 <style>
@@ -1719,11 +1719,11 @@
                             <!-- LINK EMBED YOUTUBE DUMMY (Silakan ganti URL di bawah ini) -->
                             <!-- Contoh: src="https://www.youtube.com/embed/KODE_VIDEO_ANDA?rel=0" -->
                             <!-- ======================================================== -->
-                            <iframe 
+                            <iframe
                                 id="lpYoutubePlayer"
-                                src="https://www.youtube.com/embed/BaXN8zWCQLQ?rel=0&modestbranding=1" 
-                                title="Video Profil dan Kegiatan SMPS 2 Al-Muhajirin Purwakarta" 
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                                src="https://www.youtube.com/embed/BaXN8zWCQLQ?rel=0&modestbranding=1"
+                                title="Video Profil dan Kegiatan SMPS 2 Al-Muhajirin Purwakarta"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                 allowfullscreen
                                 loading="lazy">
                             </iframe>
@@ -1742,7 +1742,7 @@
                         </div>
 
                         <h3 class="lp-yt-title">Saksikan Suasana Belajar &amp; Keseharian Murid Kami</h3>
-                        
+
                         <p class="lp-yt-desc">
                             Lihat secara nyata lingkungan kampus SMPS 2 Al-Muhajirin yang asri dan representatif, praktikum laboratorium komputer, halaqah tahfizh berstandar mutqin, kemeriahan English camp, hingga aktivitas ibadah berjamaah murid.
                         </p>
@@ -1780,7 +1780,7 @@
                                 <span>Channel @SMPFulldayAlMuhajirin</span>
                             </a>
                         </div>
-                        
+
                         <p class="lp-yt-tip">
                             <span class="material-symbols-outlined" style="font-size:15px;color:var(--lp-yellow);">info</span>
                             <span>Putar video langsung pada jendela di sebelah kiri atau klik tombol untuk membuka di aplikasi YouTube.</span>
@@ -2010,22 +2010,44 @@
 
 @if(!empty($announcement['enabled']) && filled($announcement['title']) && filled($announcement['message']))
 <div class="modal fade" id="landingAnnouncementModal" tabindex="-1" aria-labelledby="landingAnnouncementTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header border-0 pb-0">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
                 <div class="d-flex align-items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">campaign</span>
-                    <h5 class="modal-title fw-bold" id="landingAnnouncementTitle">{{ $announcement['title'] }}</h5>
+                    <span class="material-symbols-outlined text-primary fs-3">campaign</span>
+                    <h5 class="modal-title fw-bold text-dark mb-0" id="landingAnnouncementTitle">{{ $announcement['title'] }}</h5>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <div class="modal-body" style="white-space:pre-line;">{{ $announcement['message'] }}</div>
-            <div class="modal-footer border-0 pt-0">
-                <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-dismiss="modal">Mengerti</button>
+            <div class="modal-body px-4 py-3 announcement-content" style="font-size:0.95rem; line-height:1.6;">
+                {!! $announcement['message'] !!}
+            </div>
+            <div class="modal-footer border-0 pt-0 pb-4 px-4">
+                <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm" data-bs-dismiss="modal">Mengerti</button>
             </div>
         </div>
     </div>
 </div>
+<style>
+    .announcement-content img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0.75rem auto;
+        border-radius: 8px;
+    }
+    .announcement-content a {
+        color: #2563eb;
+        text-decoration: underline;
+    }
+    .announcement-content p {
+        margin-bottom: 0.75rem;
+    }
+    .announcement-content ul, .announcement-content ol {
+        padding-left: 1.25rem;
+        margin-bottom: 0.75rem;
+    }
+</style>
 @endif
 @endsection
 

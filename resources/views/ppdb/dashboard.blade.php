@@ -16,13 +16,31 @@
         display: flex;
     }
     .student-announcement-dialog {
-        width: min(100%, 520px);
-        max-height: min(80vh, 680px);
+        width: min(100%, 640px);
+        max-height: min(85vh, 760px);
         overflow-y: auto;
         padding: 1.5rem;
         border-radius: 1rem;
         background: #fff;
         box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+    }
+    .announcement-rich-content img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0.75rem auto;
+        border-radius: 8px;
+    }
+    .announcement-rich-content a {
+        color: var(--lp-primary, #2563eb);
+        text-decoration: underline;
+    }
+    .announcement-rich-content p {
+        margin-bottom: 0.5rem;
+    }
+    .announcement-rich-content ul, .announcement-rich-content ol {
+        padding-left: 1.25rem;
+        margin-bottom: 0.5rem;
     }
     .pay-method-card {
         border: 2px solid #e2e8f0;
@@ -163,7 +181,7 @@
                 Pengumuman Resmi
             </div>
             <h4 id="studentAnnouncementTitle">{{ $announcement['title'] }}</h4>
-            <p style="white-space:pre-line;">{{ $announcement['message'] }}</p>
+            <div class="announcement-rich-content">{!! $announcement['message'] !!}</div>
         </section>
     @endif
 
@@ -916,7 +934,7 @@
                 <button type="button" class="btn-close" data-close-announcement aria-label="Tutup"></button>
             </div>
             <h5 class="fw-bold text-dark mb-3" id="studentAnnouncementModalTitle">{{ $announcement['title'] }}</h5>
-            <div class="text-secondary mb-4" style="white-space:pre-line;">{{ $announcement['message'] }}</div>
+            <div class="text-secondary mb-4 announcement-rich-content">{!! $announcement['message'] !!}</div>
             <div class="text-end">
                 <button type="button" class="btn btn-primary px-4" data-close-announcement>Saya Mengerti</button>
             </div>
