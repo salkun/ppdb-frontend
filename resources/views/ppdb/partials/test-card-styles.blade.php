@@ -10,7 +10,7 @@
 
     .test-card-a6 {
         width: 100%;
-        max-width: 440px; /* Proportional to A6 105x148mm */
+        max-width: 440px; /* Proportional to 105x160mm */
         background: #ffffff;
         border: 1.5px solid var(--lp-surface-container);
         border-radius: 16px;
@@ -19,7 +19,11 @@
         font-family: var(--font-landing);
         color: var(--lp-on-surface);
         position: relative;
+        display: flex;
+        flex-direction: column;
+        aspect-ratio: 105 / 160; /* 10,5 x 16 cm; tumbuh bila isi lebih panjang */
     }
+    .test-card-a6 > .tc-footer { margin-top: auto; }
 
     /* Kop Surat */
     .tc-header {
@@ -350,17 +354,17 @@
     }
 
     /* ========================================================
-       A6 PRINT SPECIFICATION (EXACT 105 × 148 MM)
+       A6 PRINT SPECIFICATION (EXACT 105 × 160 MM)
        ======================================================== */
     @media print {
         @page {
-            size: 105mm 148mm; /* A6; kata portrait tidak boleh digabung dengan ukuran */
+            size: 105mm 160mm; /* 10,5 x 16 cm; kata portrait tidak boleh digabung dengan ukuran */
             margin: 4mm;
         }
 
         html, body {
             width: 105mm !important;
-            height: 148mm !important;
+            height: 160mm !important;
             margin: 0 !important;
             padding: 0 !important;
             background: #ffffff !important;
@@ -406,7 +410,9 @@
 
         .test-card-a6 {
             width: 97mm !important;
-            max-height: 140mm !important;
+            height: 152mm !important;
+            max-height: 152mm !important;
+            aspect-ratio: auto !important;
             margin: 0 auto !important;
             border: 1.5px solid #000000 !important;
             border-radius: 4px !important;
@@ -639,4 +645,48 @@
         .tc-sign { width: 28mm !important; text-align: center !important; }
         .tc-sign-space { height: 7mm !important; }
     }
+    /* Diperbesar agar kartu 10,5 x 16 cm terisi penuh (layar & PDF). */
+    @media screen and (min-width: 481px) {
+        .tc-header { padding: 14px 20px 10px; }
+        .tc-logo { width: 56px; height: 56px; }
+        .tc-school-name { font-size: 17px; }
+        .tc-school-sub { font-size: 11.5px; }
+        .tc-school-addr { font-size: 10.5px; }
+        .tc-title-ribbon { padding: 8px 20px; }
+        .tc-title-text, .tc-title-reg, .tc-title-reg strong { font-size: 12.5px; }
+        .tc-body { padding: 18px 20px; gap: 14px; }
+        .tc-photo-box { width: 90px; height: 120px; }
+        .tc-lbl { width: 84px; font-size: 11.5px; padding: 5px 0; }
+        .tc-val { font-size: 12.5px; padding: 5px 0; }
+        .tc-name { font-size: 13.5px; }
+        .tc-schedule-box { margin: 0 20px 16px; padding: 12px 12px; }
+        .tc-schedule-header { font-size: 11px; margin-bottom: 8px; }
+        .tc-sch-label { font-size: 9.5px; }
+        .tc-sch-val { font-size: 11.5px; }
+        .tc-footer { padding: 10px 20px 14px; }
+        .tc-rules-title { font-size: 11px; margin-bottom: 5px; }
+        .tc-rules-list { font-size: 10.5px; line-height: 1.5; padding-left: 16px; }
+    }
+    @media print {
+        .tc-header { padding: 3.5mm 4.5mm 2.5mm !important; }
+        .tc-logo { width: 14mm !important; height: 14mm !important; }
+        .tc-school-name { font-size: 11.5pt !important; }
+        .tc-school-sub { font-size: 8pt !important; }
+        .tc-school-addr { font-size: 7.5pt !important; }
+        .tc-title-ribbon { padding: 2mm 4.5mm !important; font-size: 8.5pt !important; }
+        .tc-title-reg, .tc-title-reg strong { font-size: 7.5pt !important; }
+        .tc-body { padding: 3.5mm 4.5mm !important; gap: 3.5mm !important; }
+        .tc-photo-box { width: 28mm !important; height: 37mm !important; }
+        .tc-lbl { width: 21mm !important; font-size: 8pt !important; padding-top: 1.2mm !important; padding-bottom: 1.2mm !important; }
+        .tc-val { font-size: 8.5pt !important; padding-top: 1.2mm !important; padding-bottom: 1.2mm !important; }
+        .tc-name { font-size: 9.5pt !important; }
+        .tc-schedule-box { margin: 0 4.5mm 3mm !important; padding: 2.5mm 3.5mm !important; }
+        .tc-schedule-header { font-size: 7.5pt !important; margin-bottom: 1.5mm !important; }
+        .tc-sch-label { font-size: 6.5pt !important; }
+        .tc-sch-val { font-size: 8pt !important; }
+        .tc-footer { padding: 3mm 4.5mm 3.5mm !important; }
+        .tc-rules-title { font-size: 7.5pt !important; }
+        .tc-rules-list { font-size: 7pt !important; line-height: 1.45 !important; }
+    }
 </style>
+

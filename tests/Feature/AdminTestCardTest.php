@@ -23,7 +23,7 @@ class AdminTestCardTest extends TestCase
             $this->withSession($admin)->get(route('admin.ppdb.test-cards', ['search' => 'kartu']))
                 ->assertOk()
                 ->assertSee('2 kartu tes siap dicetak')
-                ->assertSee('4 kartu per lembar A4')
+                ->assertSee('2 kartu per lembar A4')
                 ->assertSeeInOrder(['Aisyah Kartu', 'Budi Kartu'])
                 ->assertSee($paid->id);
 
@@ -35,7 +35,7 @@ class AdminTestCardTest extends TestCase
 
             $this->withSession($admin)->get(route('admin.ppdb.test-cards', $other->id))
                 ->assertOk()
-                ->assertSee('1 kartu per lembar A6')
+                ->assertSee('1 kartu per lembar 10,5 × 16 cm')
                 ->assertSee('Budi Kartu')
                 ->assertDontSee('Aisyah Kartu');
 
