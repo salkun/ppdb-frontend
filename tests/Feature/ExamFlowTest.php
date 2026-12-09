@@ -571,11 +571,14 @@ class ExamFlowTest extends TestCase
             $questions = app(\App\Services\DocxQuestionReader::class)->read($valid);
             $this->assertSame('Kesiapan: Kemandirian', $questions[3]['subject']);
             $this->assertSame('-', $questions[4]['correct_option']);
+            $this->assertSame(\App\Models\ExamQuestion::SCALE_LABELS, $questions[3]['options']);
+            $docx[] = $fullWords = $this->makeDocx([$header, ['1', 'Kesiapan: Kemandirian', 'Saya.', ' sangat  sesuai', 'Sesuai', 'TIDAK SESUAI', 'Sangat Tidak Sesuai', '+']]);
+            $this->assertSame(\App\Models\ExamQuestion::SCALE_LABELS, app(\App\Services\DocxQuestionReader::class)->read($fullWords)[0]['options']);
             try {
                 app(\App\Services\DocxQuestionReader::class)->read($wrongScale);
                 $this->fail('Urutan skala yang salah harus ditolak.');
             } catch (\RuntimeException $exception) {
-                $this->assertStringContainsString('SS, S, TS, STS', $exception->getMessage());
+                $this->assertStringContainsString('Sangat Sesuai, Sesuai, Tidak Sesuai, Sangat Tidak Sesuai', $exception->getMessage());
             }
 
             $exam = Exam::create([
@@ -610,7 +613,9 @@ class ExamFlowTest extends TestCase
             $this->withSession($session)->get(route('exams.take', $exam))
                 ->assertOk()
                 ->assertSee('Matematika')
-                ->assertSee('SS (Sangat Sesuai)')
+                ->assertSee('Sangat Sesuai')
+                ->assertSee('Sangat Tidak Sesuai')
+                ->assertDontSee('STS')
                 ->assertDontSee('Kemandirian');
 
             // Benar 1 dari 2 Matematika, 1 dari 1 PAI; SS positif = 4, STS negatif = 4.

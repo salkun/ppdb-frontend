@@ -10,6 +10,17 @@ class ExamQuestion extends Model
     /** Mapel berawalan ini adalah pernyataan skala (SS/S/TS/STS), bukan soal benar-salah. */
     public const SCALE_PREFIX = 'Kesiapan:';
 
+    /** Pilihan skala, ditulis lengkap; kuncinya A-D dari yang paling sesuai (skor 4) sampai yang paling tidak (skor 1). */
+    public const SCALE_LABELS = [
+        'A' => 'Sangat Sesuai',
+        'B' => 'Sesuai',
+        'C' => 'Tidak Sesuai',
+        'D' => 'Sangat Tidak Sesuai',
+    ];
+
+    /** Singkatan lama pada berkas Word yang masih diterima. */
+    public const SCALE_ABBREVIATIONS = ['SS' => 'A', 'S' => 'B', 'TS' => 'C', 'STS' => 'D'];
+
     protected $fillable = [
         'exam_id',
         'position',

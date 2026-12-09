@@ -115,11 +115,17 @@ class DocxQuestionReader
                 if (ExamQuestion::isScaleSubject($subject)) {
                     // Word sering mengganti tanda minus dengan tanda pisah.
                     $correct = str_replace(['–', '—', '−'], '-', $correct);
-                    $labels = array_map(fn ($option) => Str::upper(trim($option)), array_values($options));
-                    if ($question === '' || $labels !== ['SS', 'S', 'TS', 'STS'] || !in_array($correct, ['+', '-'], true)) {
-                        throw new RuntimeException("Baris {$row}: pernyataan kesiapan harus berpilihan SS, S, TS, STS (urut) dengan kunci + atau -.");
+                    // Menerima nama lengkap maupun singkatan lama (SS, S, TS, STS), harus berurutan.
+                    $keys = array_map(function ($option) {
+                        $label = Str::upper(trim(preg_replace('/\s+/', ' ', $option)));
+
+                        return ExamQuestion::SCALE_ABBREVIATIONS[$label]
+                            ?? array_search($label, array_map([Str::class, 'upper'], ExamQuestion::SCALE_LABELS), true);
+                    }, array_values($options));
+                    if ($question === '' || $keys !== ['A', 'B', 'C', 'D'] || !in_array($correct, ['+', '-'], true)) {
+                        throw new RuntimeException("Baris {$row}: pernyataan kesiapan harus berpilihan Sangat Sesuai, Sesuai, Tidak Sesuai, Sangat Tidak Sesuai (urut) dengan kunci + atau -.");
                     }
-                    $options = ['A' => 'SS', 'B' => 'S', 'C' => 'TS', 'D' => 'STS'];
+                    $options = ExamQuestion::SCALE_LABELS;
                 } elseif ($question === '' || in_array('', $options, true) || !array_key_exists($correct, $options)) {
                     throw new RuntimeException("Baris {$row} harus berisi soal, empat pilihan, dan kunci A/B/C/D.");
                 }

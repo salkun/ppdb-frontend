@@ -496,7 +496,7 @@ class ExamController extends Controller
                     return null;
                 }
                 $scale = $question->isScale();
-                $scaleTexts = ['A' => 'SS (Sangat Sesuai)', 'B' => 'S (Sesuai)', 'C' => 'TS (Tidak Sesuai)', 'D' => 'STS (Sangat Tidak Sesuai)'];
+                $scaleTexts = ExamQuestion::SCALE_LABELS;
                 $options = [];
                 foreach ($attempt->option_orders[$question->id] ?? array_keys($question->options) as $index => $optionKey) {
                     if (isset($question->options[$optionKey])) {
@@ -736,8 +736,8 @@ class ExamController extends Controller
         $rows = [
             ['Nomor', 'Mapel', 'Pertanyaan', 'A', 'B', 'C', 'D', 'Kunci'],
             ['1', 'Matematika', 'Tulis pertanyaan di sini', 'Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D', 'A'],
-            ['2', 'Kesiapan: Kemandirian', 'Tulis pernyataan positif di sini', 'SS', 'S', 'TS', 'STS', '+'],
-            ['3', 'Kesiapan: Kemandirian', 'Tulis pernyataan negatif di sini', 'SS', 'S', 'TS', 'STS', '-'],
+            ['2', 'Kesiapan: Kemandirian', 'Tulis pernyataan positif di sini', ...array_values(ExamQuestion::SCALE_LABELS), '+'],
+            ['3', 'Kesiapan: Kemandirian', 'Tulis pernyataan negatif di sini', ...array_values(ExamQuestion::SCALE_LABELS), '-'],
         ];
         $tableRows = '';
         foreach ($rows as $row) {
@@ -753,7 +753,7 @@ class ExamController extends Controller
             . '<w:p><w:r><w:t>Template Import Soal Ujian PPDB</w:t></w:r></w:p>'
             . '<w:p><w:r><w:t>Isi satu baris untuk setiap soal. Jangan mengubah urutan atau nama kolom. Pilihan wajib A-D dan kunci berisi A, B, C, atau D.</w:t></w:r></w:p>'
             . '<w:p><w:r><w:t>Mapel: nilai dihitung terpisah untuk setiap nama, jadi tulis sama persis antarbaris.</w:t></w:r></w:p>'
-            . '<w:p><w:r><w:t>Skala kesiapan: Mapel diawali "Kesiapan: " lalu nama aspek, pilihan SS, S, TS, STS, kunci + (positif) atau - (negatif, skor dibalik).</w:t></w:r></w:p>'
+            . '<w:p><w:r><w:t>Skala kesiapan: Mapel diawali "Kesiapan: " lalu nama aspek, pilihan Sangat Sesuai, Sesuai, Tidak Sesuai, Sangat Tidak Sesuai, kunci + (positif) atau - (negatif, skor dibalik).</w:t></w:r></w:p>'
             . '<w:p><w:r><w:t>Gambar (PNG/JPG/GIF, maks. 1 MB) dan rumus (Insert &gt; Equation) boleh diletakkan di sel Pertanyaan atau pilihan.</w:t></w:r></w:p>'
             . '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/></w:tblPr>' . $tableRows . '</w:tbl>'
             . '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr>'

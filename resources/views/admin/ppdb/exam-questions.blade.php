@@ -57,7 +57,7 @@
             </div>
             <div class="exam-content fw-semibold mb-2">{!! $editable::html($question->question) !!}</div>
             @if($question->isScale())
-                <div class="small text-muted">Skala SS / S / TS / STS · {{ $question->correct_option === '-' ? 'pernyataan negatif (skor dibalik)' : 'pernyataan positif' }}</div>
+                <div class="small text-muted">Skala Sangat Sesuai / Sesuai / Tidak Sesuai / Sangat Tidak Sesuai · {{ $question->correct_option === '-' ? 'pernyataan negatif (skor dibalik)' : 'pernyataan positif' }}</div>
             @else
                 @foreach($question->options as $key => $option)
                     <div class="d-flex gap-2 small {{ $question->correct_option === $key ? 'text-success fw-semibold' : '' }}">
@@ -87,8 +87,8 @@
                     @if($question->isScale())
                         <label class="form-label small fw-semibold mt-3" for="key-{{ $question->id }}">Sifat pernyataan</label>
                         <select id="key-{{ $question->id }}" name="correct_option" class="form-select">
-                            <option value="+" @selected($value('correct_option', $question->correct_option) === '+')>Positif (SS = 4)</option>
-                            <option value="-" @selected($value('correct_option', $question->correct_option) === '-')>Negatif (SS = 1, skor dibalik)</option>
+                            <option value="+" @selected($value('correct_option', $question->correct_option) === '+')>Positif (Sangat Sesuai = 4)</option>
+                            <option value="-" @selected($value('correct_option', $question->correct_option) === '-')>Negatif (Sangat Sesuai = 1, skor dibalik)</option>
                         </select>
                     @else
                         <div class="small fw-semibold mt-3 mb-1">Pilihan jawaban (tandai kuncinya)</div>

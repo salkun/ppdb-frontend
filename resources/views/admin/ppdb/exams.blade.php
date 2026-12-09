@@ -225,7 +225,7 @@
         <span class="material-symbols-outlined text-primary">info</span>
         <div class="small">
             <strong>Format soal Word (.docx)</strong>
-            <div class="mt-1">Gunakan tabel dengan kolom Nomor, Mapel, Pertanyaan, A, B, C, D, dan Kunci. Nilai dihitung per nama Mapel. Untuk skala kesiapan, Mapel diawali "Kesiapan: ", pilihan SS, S, TS, STS, dan kunci + atau -. Reguler, ICT, dan Tahfidz mengerjakan paket pertama; kelas Bahasa hanya mengerjakan paket Bahasa. Soal akan ditinjau sebelum diimpor; bank soal yang sudah memiliki peserta tidak dapat diganti. Gambar (PNG/JPG/GIF, maks. 1 MB per gambar) dan rumus dari Insert &gt; Equation boleh dipakai; periksa tampilannya di pratinjau.</div>
+            <div class="mt-1">Gunakan tabel dengan kolom Nomor, Mapel, Pertanyaan, A, B, C, D, dan Kunci. Nilai dihitung per nama Mapel. Untuk skala kesiapan, Mapel diawali "Kesiapan: ", pilihan Sangat Sesuai, Sesuai, Tidak Sesuai, Sangat Tidak Sesuai, dan kunci + atau -. Reguler, ICT, dan Tahfidz mengerjakan paket pertama; kelas Bahasa hanya mengerjakan paket Bahasa. Soal akan ditinjau sebelum diimpor; bank soal yang sudah memiliki peserta tidak dapat diganti. Gambar (PNG/JPG/GIF, maks. 1 MB per gambar) dan rumus dari Insert &gt; Equation boleh dipakai; periksa tampilannya di pratinjau.</div>
         </div>
     </div>
 
@@ -417,7 +417,7 @@
                                                 @if($question->subject)<div class="text-muted">{{ $question->subject }}</div>@endif
                                                 <div class="exam-content fw-semibold mb-1">{{ $question->position }}. {!! \App\Support\ExamContent::html($question->question) !!}</div>
                                                 @if($question->isScale())
-                                                    @foreach(['+' => 'Pernyataan positif (SS = 4)', '-' => 'Pernyataan negatif (SS = 1, skor dibalik)'] as $polarity => $polarityLabel)
+                                                    @foreach(['+' => 'Pernyataan positif (Sangat Sesuai = 4)', '-' => 'Pernyataan negatif (Sangat Sesuai = 1, skor dibalik)'] as $polarity => $polarityLabel)
                                                         <label class="d-flex align-items-start gap-2 py-1">
                                                             <input type="radio" name="keys[{{ $question->id }}]" value="{{ $polarity }}" @checked($question->correct_option === $polarity)>
                                                             <span>{{ $polarityLabel }}</span>
@@ -508,7 +508,7 @@
                                                                             @foreach($displayedOptionOrder as $optionIndex => $optionKey)
                                                                                 <li>
                                                                                     <span class="text-muted">{{ chr(65 + $optionIndex) }}.</span>
-                                                                                    {!! \App\Support\ExamContent::withoutImages($answeredQuestion->options[$optionKey] ?? '') !!}
+                                                                                    {!! $answeredQuestion->isScale() ? e(\App\Models\ExamQuestion::SCALE_LABELS[$optionKey] ?? '') : \App\Support\ExamContent::withoutImages($answeredQuestion->options[$optionKey] ?? '') !!}
                                                                                     @if($studentAnswer === $optionKey)<span class="badge bg-primary-subtle text-primary ms-1">Jawaban peserta</span>@endif
                                                                                     @if(!$answeredQuestion->isScale() && $answeredQuestion->correct_option === $optionKey)<span class="badge bg-success-subtle text-success ms-1">Kunci</span>@endif
                                                                                 </li>
