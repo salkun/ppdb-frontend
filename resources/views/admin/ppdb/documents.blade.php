@@ -120,7 +120,7 @@
             <tbody>
                 @forelse($documents as $index => $doc)
                     @php
-                        $docData = $doc['student_docs'] ?? ppdb_get_student_documents($doc['raw_reg'] ?? $doc, $backendUrl);
+                        $docData = $doc['student_docs'] ?? ppdb_get_student_documents($doc['raw_reg'] ?? $doc);
                         $dItems = $docData['items'] ?? [];
                         $kk = $dItems['kk'] ?? null;
                         $akta = $dItems['akta'] ?? null;
@@ -372,7 +372,7 @@
                                                                         @endif
 
                                                                         @if($dKey !== 'bukti_bayar')
-                                                                            <form action="{{ route('admin.ppdb.documents.delete', ['id' => $doc['id'], 'documentType' => $dKey]) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus berkas {{ $d['label'] }} untuk {{ addslashes($doc['full_name']) }}? Tindakan ini akan mengosongkan berkas ini agar siswa dapat mengunggahnya kembali.')">
+                                                                            <form action="{{ route('admin.ppdb.documents.delete', ['id' => $doc['id'], 'documentType' => $dKey]) }}" method="POST" class="d-inline" data-confirm="Apakah Anda yakin ingin menghapus berkas {{ $d['label'] }} untuk {{ $doc['full_name'] }}? Tindakan ini akan mengosongkan berkas ini agar siswa dapat mengunggahnya kembali." onsubmit="return confirm(this.dataset.confirm)">
                                                                                 @csrf
                                                                                 @method('DELETE')
                                                                                 <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2 d-inline-flex align-items-center gap-1" style="font-size: 11px;" title="Hapus berkas ini agar siswa bisa upload ulang">
@@ -399,7 +399,7 @@
                                                 @endif
 
                                                 @if(!empty($kk['has_file']) || !empty($akta['has_file']) || !empty($nisn['has_file']) || !empty($foto['has_file']))
-                                                    <form action="{{ route('admin.ppdb.documents.delete', ['id' => $doc['id'], 'documentType' => 'all']) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin MENGHAPUS SEMUA 4 BERKAS PERSYARATAN (KK, Akta, NISN, Pas Foto) untuk {{ addslashes($doc['full_name']) }}?\n\nPerhatian:\n- Bukti transfer pembayaran dan data formulir tetap AMAN tersimpan.\n- Seluruh 4 berkas persyaratan akan dikosongkan agar siswa dapat mengunggah ulang.')">
+                                                    <form action="{{ route('admin.ppdb.documents.delete', ['id' => $doc['id'], 'documentType' => 'all']) }}" method="POST" class="d-inline" data-confirm="Apakah Anda yakin ingin MENGHAPUS SEMUA 4 BERKAS PERSYARATAN (KK, Akta, NISN, Pas Foto) untuk {{ $doc['full_name'] }}?&#10;&#10;Perhatian:&#10;- Bukti transfer pembayaran dan data formulir tetap AMAN tersimpan.&#10;- Seluruh 4 berkas persyaratan akan dikosongkan agar siswa dapat mengunggah ulang." onsubmit="return confirm(this.dataset.confirm)">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="btn btn-sm btn-outline-danger fw-semibold d-inline-flex align-items-center gap-1" title="Hapus ke-4 berkas persyaratan siswa ini sekaligus">

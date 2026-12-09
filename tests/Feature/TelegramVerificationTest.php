@@ -52,7 +52,6 @@ class TelegramVerificationTest extends TestCase
     {
         Http::fake([
             'https://api.telegram.org/bot*' => Http::response(['ok' => true], 200),
-            '*/api/ppdb/verify-payment/*' => Http::response(['message' => 'Synced'], 200),
         ]);
 
         $account = PpdbAccount::create([
@@ -129,7 +128,6 @@ class TelegramVerificationTest extends TestCase
     {
         Http::fake([
             'https://api.telegram.org/bot*' => Http::response(['ok' => true], 200),
-            '*/api/ppdb/verify-payment/*' => Http::response(['message' => 'Synced'], 200),
         ]);
 
         $account = PpdbAccount::create([

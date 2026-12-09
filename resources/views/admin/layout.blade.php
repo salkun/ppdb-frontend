@@ -41,7 +41,7 @@
                 <!-- Brand Header -->
                 <a href="{{ route('admin.ppdb.index') }}" class="admin-brand">
                     <div class="admin-brand-icon" style="background: transparent; box-shadow: none;">
-                        <img src="{{ asset('logo/logo.png') }}" alt="Logo SMP Al-Muhajirin" style="width: 36px; height: 36px; object-fit: contain;">
+                        <img src="{{ asset('logo/logo-5.png') }}" alt="Logo SMP Al-Muhajirin" style="width: 36px; height: 36px; object-fit: contain;">
                     </div>
                     <div>
                         <div class="admin-brand-title">SPMB Admin</div>
@@ -138,6 +138,10 @@
 
             <!-- Sidebar Bottom Logout -->
             <div class="pt-3 border-top mt-auto">
+                <a class="admin-nav-link p-2 {{ request()->routeIs('admin.password.*') ? 'active' : '' }}" href="{{ route('admin.password.edit') }}">
+                    <span class="material-symbols-outlined">key</span>
+                    <span>Ganti Password</span>
+                </a>
                 <form action="{{ route('admin.logout') }}" method="POST">
                     @csrf
                     <button type="submit" class="admin-nav-link w-100 border-0 bg-transparent text-danger p-2" style="cursor: pointer;">
@@ -155,7 +159,7 @@
             <div class="offcanvas-header border-bottom p-3">
                 <div class="d-flex align-items-center gap-2">
                     <div class="admin-brand-icon" style="width: 36px; height: 36px; background: transparent; box-shadow: none;">
-                        <img src="{{ asset('logo/logo.png') }}" alt="Logo SMP Al-Muhajirin" style="width: 34px; height: 34px; object-fit: contain;">
+                        <img src="{{ asset('logo/logo-5.png') }}" alt="Logo SMP Al-Muhajirin" style="width: 34px; height: 34px; object-fit: contain;">
                     </div>
                     <div>
                         <div class="fw-bold text-dark" style="font-size: 15px;">SPMB Admin</div>
@@ -242,6 +246,10 @@
                 </div>
 
                 <div class="pt-3 border-top">
+                    <a class="admin-nav-link p-2 {{ request()->routeIs('admin.password.*') ? 'active' : '' }}" href="{{ route('admin.password.edit') }}">
+                        <span class="material-symbols-outlined">key</span>
+                        <span>Ganti Password</span>
+                    </a>
                     <form action="{{ route('admin.logout') }}" method="POST">
                         @csrf
                         <button type="submit" class="admin-nav-link w-100 border-0 bg-transparent text-danger p-2">
@@ -269,14 +277,6 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
-                    <!-- One-Click Bulk Sync to Master API -->
-                    <form action="{{ route('admin.ppdb.sync') }}" method="POST" class="d-inline mb-0">
-                        @csrf
-                        <button type="submit" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1 py-1 px-3 fw-semibold shadow-sm" style="font-size: 12px;" onclick="return confirm('Kirim seluruh data pendaftar & verifikasi lokal ke Master Data API?')">
-                            <span class="material-symbols-outlined" style="font-size:16px;">sync</span>
-                            <span>Sinkron ke Master API</span>
-                        </button>
-                    </form>
 
                     <span class="badge bg-white text-secondary border d-none d-md-inline-flex align-items-center gap-1 py-2 px-3 fw-medium" style="font-size: 12px;">
                         <span class="material-symbols-outlined" style="font-size:16px;">calendar_today</span>
@@ -325,7 +325,6 @@
             <footer class="py-3 px-3 px-lg-4 border-top bg-white text-muted small mt-auto" style="font-size: 12px;">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <span>&copy; {{ date('Y') }} SPMB Online SMP Al-Muhajirin Purwakarta. All rights reserved.</span>
-                    <span class="fw-semibold text-primary">SINKRONISASI AKTIF</span>
                 </div>
             </footer>
         </div>

@@ -35,7 +35,8 @@ class AdminSeeder extends Seeder
         ];
 
         foreach ($admins as $adminData) {
-            User::updateOrCreate(
+            // Hanya membuat akun yang belum ada, agar password yang sudah diganti tidak dikembalikan.
+            User::firstOrCreate(
                 ['email' => $adminData['email']],
                 $adminData
             );
@@ -44,9 +45,9 @@ class AdminSeeder extends Seeder
         if ($this->command) {
             $this->command->info('Seeder Admin PPDB berhasil dijalankan!');
             $this->command->line('--------------------------------------------------');
-            $this->command->line('Akun 1: username [admin] atau email [admin@almuhajirin.sch.id] | Password: [admin123]');
-            $this->command->line('Akun 2: username [adminppdb] atau email [admin@ppdb.sch.id] | Password: [admin123]');
-            $this->command->line('Akun 3: username [panitia] atau email [panitia@almuhajirin.sch.id] | Password: [panitia123]');
+            $this->command->line('Akun 1: username [admin] atau email [admin@almuhajirin.sch.id] | Password bawaan: [23] (segera ganti)');
+            $this->command->line('Akun 2: username [adminppdb] atau email [admin@ppdb.sch.id] | Password bawaan: [23] (segera ganti)');
+            $this->command->line('Akun 3: username [panitia] atau email [panitia@almuhajirin.sch.id] | Password bawaan: [23] (segera ganti)');
             $this->command->line('--------------------------------------------------');
         }
     }

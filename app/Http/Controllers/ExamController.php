@@ -7,10 +7,11 @@ use App\Models\ExamAttempt;
 use App\Models\ExamQuestion;
 use App\Models\PpdbAccount;
 use App\Models\PpdbRegistration;
+use App\Services\DocxQuestionReader;
 use App\Services\ExamEligibilityService;
 use App\Services\ExamResultExportService;
-use DOMDocument;
-use DOMXPath;
+use App\Services\ExamScoring;
+use App\Support\ExamContent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -20,21 +21,37 @@ use ZipArchive;
 class ExamController extends Controller
 {
     private const TYPES = [
-        'general' => 'Tes Umum',
-        'language' => 'Tes Bahasa',
-        'ict' => 'Tes ICT',
+        'general' => 'Tes Reguler, ICT & Tahfidz',
+        'language' => 'Tes Kelas Bahasa',
+        'ict' => 'Tes ICT (tidak dipakai)',
     ];
 
     public function adminIndex()
     {
-        return view('admin.ppdb.exams', [
-            'exams' => Exam::withCount('questions')->with('attempts.account')->orderBy('id')->get(),
-            'types' => self::TYPES,
-        ]);
+        $this->closeExpiredAttempts();
+
+        $exams = Exam::withCount('questions')->with('attempts.account', 'questions')->orderBy('id')->get();
+        $types = self::TYPES;
+        // Tes ICT lama hanya ditampilkan bila sudah ada datanya, agar hasilnya tetap bisa dibuka.
+        if (!$exams->contains('type', 'ict')) {
+            unset($types['ict']);
+        }
+
+        $scoring = app(ExamScoring::class);
+        $summaries = [];
+        foreach ($exams as $exam) {
+            foreach ($exam->attempts->whereIn('status', ['submitted', 'terminated']) as $attempt) {
+                $summaries[$attempt->id] = $scoring->summarize($exam->questions, $attempt);
+            }
+        }
+
+        return view('admin.ppdb.exams', ['exams' => $exams, 'types' => $types, 'summaries' => $summaries]);
     }
 
     public function exportResults(Exam $exam, ExamResultExportService $exportService)
     {
+        $this->closeExpiredAttempts();
+
         try {
             $path = $exportService->generateXlsx($exam);
 
@@ -122,7 +139,7 @@ class ExamController extends Controller
         ]);
 
         try {
-            $questions = $this->readQuestionsFromDocx($request->file('questions_file')->getRealPath());
+            $questions = app(DocxQuestionReader::class)->read($request->file('questions_file')->getRealPath());
         } catch (\RuntimeException $exception) {
             return back()->withInput()->withErrors(['questions_file' => $exception->getMessage()]);
         }
@@ -164,6 +181,7 @@ class ExamController extends Controller
             foreach ($preview['questions'] as $index => $question) {
                 $exam->questions()->create([
                     'position' => $index + 1,
+                    'subject' => $question['subject'] ?? null,
                     'question' => $question['question'],
                     'options' => $question['options'],
                     'correct_option' => $question['correct_option'],
@@ -174,6 +192,168 @@ class ExamController extends Controller
         session()->forget('exam_import_preview');
 
         return redirect()->route('admin.ppdb.exams')->with('success', count($preview['questions']) . ' soal berhasil diimpor.');
+    }
+
+    public function updateAnswerKeys(Request $request, Exam $exam)
+    {
+        $data = $request->validate([
+            'keys' => ['required', 'array', 'max:500'],
+            'keys.*' => ['required', 'in:A,B,C,D,+,-'],
+        ]);
+        $this->closeExpiredAttempts();
+
+        [$changes, $rescored] = DB::transaction(function () use ($exam, $data) {
+            $changes = [];
+            foreach ($exam->questions()->whereIn('id', array_keys($data['keys']))->get() as $question) {
+                $key = $data['keys'][$question->id];
+                // Pernyataan skala hanya menerima +/-, soal biasa hanya A-D.
+                abort_if(in_array($key, ['+', '-'], true) !== $question->isScale(), 422);
+                if ($question->correct_option !== $key) {
+                    $changes[$question->id] = $question->correct_option . ' -> ' . $key;
+                    $question->update(['correct_option' => $key]);
+                }
+            }
+
+            // Selalu hitung ulang, sehingga menyimpan lagi juga memperbaiki nilai yang tertinggal.
+            return [$changes, $this->rescore($exam)];
+        });
+
+        if ($changes) {
+            Log::info('Exam answer keys changed.', [
+                'exam_id' => $exam->id,
+                'admin' => session('admin_user.username', 'Administrator'),
+                'changes' => $changes,
+            ]);
+        }
+
+        return redirect()->route('admin.ppdb.exams')
+            ->with('success', count($changes) . " kunci jawaban diubah, {$rescored} nilai peserta dihitung ulang.");
+    }
+
+    public function questions(Exam $exam)
+    {
+        $this->closeExpiredAttempts();
+
+        return view('admin.ppdb.exam-questions', [
+            'exam' => $exam,
+            'questions' => $exam->questions()->get(),
+            'attemptCount' => $exam->attempts()->count(),
+            'activeCount' => $exam->attempts()->whereIn('status', ['in_progress', 'suspended'])->count(),
+        ]);
+    }
+
+    public function updateQuestion(Request $request, Exam $exam, ExamQuestion $question)
+    {
+        abort_unless($question->exam_id === $exam->id, 404);
+        $back = redirect()->to(route('admin.ppdb.exams.questions', $exam) . '#soal-' . $question->id);
+        $fail = fn (string $message) => $back->withInput()->with('error', $message);
+
+        $data = $request->validate([
+            'subject' => ['nullable', 'string', 'max:100'],
+            'question' => ['nullable', 'string', 'max:10000'],
+            'options' => ['nullable', 'array'],
+            'options.*' => ['nullable', 'string', 'max:5000'],
+            'correct_option' => ['required', 'in:A,B,C,D,+,-'],
+        ]);
+
+        $scale = $question->isScale();
+        $subject = trim(preg_replace('/\s+/u', ' ', $data['subject'] ?? ''));
+        // Samakan penulisan dengan mapel yang sudah ada, agar tidak terpecah karena huruf besar/kecil.
+        $subject = $exam->questions()->whereKeyNot($question->id)->pluck('subject')->filter()
+            ->first(fn ($known) => Str::lower($known) === Str::lower($subject)) ?? $subject;
+        if ($subject === '' && $question->subject !== null) {
+            return $fail('Mapel wajib diisi.');
+        }
+        if (ExamQuestion::isScaleSubject($subject) !== $scale) {
+            return $fail('Mapel pernyataan kesiapan harus diawali "Kesiapan: ", dan soal biasa tidak boleh memakai awalan itu.');
+        }
+        if (in_array($data['correct_option'], ['+', '-'], true) !== $scale) {
+            return $fail('Kunci tidak sesuai dengan jenis soal.');
+        }
+
+        // Isi bergambar/berumus dipertahankan bila kolomnya dibiarkan kosong.
+        $content = function (string $current, ?string $input): ?string {
+            $input = trim(str_replace(["\r\n", "\r"], "\n", (string) $input));
+            $editable = ExamContent::editableText($current);
+            if ($input === '') {
+                return $editable === null ? $current : null;
+            }
+
+            return $input === $editable ? $current : ExamContent::fromText($input);
+        };
+
+        $text = $content($question->question, $data['question'] ?? null);
+        $options = $question->options;
+        if (!$scale) {
+            foreach ($options as $key => $current) {
+                $options[$key] = $content($current, $data['options'][$key] ?? null);
+            }
+        }
+        if ($text === null || in_array(null, $options, true)) {
+            return $fail('Pertanyaan dan keempat pilihan tidak boleh kosong.');
+        }
+
+        $this->closeExpiredAttempts();
+        $rescored = DB::transaction(function () use ($exam, $question, $subject, $text, $options, $data) {
+            $question->update([
+                'subject' => $subject === '' ? null : $subject,
+                'question' => $text,
+                'options' => $options,
+                'correct_option' => $data['correct_option'],
+            ]);
+
+            return $this->rescore($exam);
+        });
+        $this->logQuestionChange('Exam question updated.', $exam, $question->id);
+
+        return $back->with('success', "Soal nomor {$question->position} disimpan." . ($rescored ? " {$rescored} nilai peserta dihitung ulang." : ''));
+    }
+
+    public function destroyQuestion(Exam $exam, ExamQuestion $question)
+    {
+        abort_unless($question->exam_id === $exam->id, 404);
+        $back = redirect()->route('admin.ppdb.exams.questions', $exam);
+
+        $this->closeExpiredAttempts();
+        // Menghapus saat ada yang mengerjakan akan mengubah soal di tengah ujian.
+        if ($exam->attempts()->whereIn('status', ['in_progress', 'suspended'])->exists()) {
+            return $back->with('error', 'Soal tidak dapat dihapus selama masih ada peserta yang mengerjakan ujian ini.');
+        }
+
+        $number = $question->position;
+        $id = $question->id;
+        $rescored = DB::transaction(function () use ($exam, $question) {
+            $question->delete();
+            // Rapatkan nomor; urut naik agar tidak menabrak nomor yang masih terpakai.
+            foreach ($exam->questions()->get(['id', 'position']) as $index => $remaining) {
+                if ($remaining->position !== $index + 1) {
+                    ExamQuestion::whereKey($remaining->id)->update(['position' => $index + 1]);
+                }
+            }
+
+            return $this->rescore($exam);
+        });
+        $this->logQuestionChange('Exam question deleted.', $exam, $id);
+
+        return $back->with('success', "Soal nomor {$number} dihapus." . ($rescored ? " {$rescored} nilai peserta dihitung ulang." : ''));
+    }
+
+    /** Hitung ulang nilai semua sesi yang sudah berakhir; mengembalikan jumlahnya. */
+    private function rescore(Exam $exam): int
+    {
+        $finished = $exam->attempts()->whereIn('status', ['submitted', 'terminated'])->get();
+        $finished->each(fn (ExamAttempt $attempt) => $this->calculateScore($attempt));
+
+        return $finished->count();
+    }
+
+    private function logQuestionChange(string $message, Exam $exam, int $questionId): void
+    {
+        Log::info($message, [
+            'exam_id' => $exam->id,
+            'question_id' => $questionId,
+            'admin' => session('admin_user.username', 'Administrator'),
+        ]);
     }
 
     public function reopenAttempt(ExamAttempt $attempt)
@@ -202,26 +382,46 @@ class ExamController extends Controller
         return redirect()->route('admin.ppdb.exams')->with('success', 'Ujian dibuka kembali dengan durasi penuh. Jawaban sebelumnya tetap tersimpan.');
     }
 
-    public function studentIndex(ExamEligibilityService $eligibility)
+    public function destroyAttempt(ExamAttempt $attempt)
+    {
+        $this->closeExpiredAttempts();
+        $attempt->refresh();
+        if (in_array($attempt->status, ['in_progress', 'suspended'], true)) {
+            return redirect()->route('admin.ppdb.exams')->with('error', 'Data peserta yang masih mengerjakan tidak dapat dihapus.');
+        }
+
+        $name = $attempt->account?->full_name ?? $attempt->account_id;
+        // Catat isinya sebelum hilang, agar penghapusan masih bisa ditelusuri.
+        Log::warning('Exam attempt deleted.', [
+            'exam_id' => $attempt->exam_id,
+            'account_id' => $attempt->account_id,
+            'status' => $attempt->status,
+            'score' => $attempt->score,
+            'answers' => $attempt->answers,
+            'admin' => session('admin_user.username', 'Administrator'),
+        ]);
+        $attempt->delete();
+
+        return redirect()->route('admin.ppdb.exams')->with('success', "Data ujian {$name} dihapus. Peserta dapat mengikuti ujian ini lagi dari awal.");
+    }
+
+    public function studentIndex(ExamEligibilityService $eligibility, ExamScoring $scoring)
     {
         [$account, $registration] = $this->studentRecords();
         $missing = $eligibility->missingRequirements($registration);
-        $major = $registration?->form_data['major'] ?? null;
-        $allowedTypes = match ($major) {
-            'reguler', 'tahfidz' => ['general'],
-            'bahasa' => ['general', 'language'],
-            'ict' => ['general', 'ict'],
-            default => [],
-        };
+        $allowedTypes = Exam::typesForMajor($registration?->form_data['major'] ?? null);
 
         $exams = Exam::withCount('questions')
             ->whereIn('type', $allowedTypes)
             ->orderBy('id')
             ->get()
-            ->map(function (Exam $exam) use ($account) {
+            ->map(function (Exam $exam) use ($account, $scoring) {
                 $exam->attempt = $account
                     ? $exam->attempts()->where('account_id', $account->id)->first()
                     : null;
+                $exam->subjectScores = $exam->results_released && $exam->attempt?->score !== null
+                    ? $scoring->summarize($exam->questions()->get(['id', 'position', 'subject', 'correct_option']), $exam->attempt)['subjects']
+                    : [];
                 return $exam;
             });
 
@@ -295,18 +495,23 @@ class ExamController extends Controller
                 if (!$question) {
                     return null;
                 }
+                $scale = $question->isScale();
+                $scaleTexts = ['A' => 'SS (Sangat Sesuai)', 'B' => 'S (Sesuai)', 'C' => 'TS (Tidak Sesuai)', 'D' => 'STS (Sangat Tidak Sesuai)'];
                 $options = [];
                 foreach ($attempt->option_orders[$question->id] ?? array_keys($question->options) as $index => $optionKey) {
                     if (isset($question->options[$optionKey])) {
                         $options[] = [
                             'key' => $optionKey,
-                            'label' => chr(65 + $index),
-                            'text' => $question->options[$optionKey],
+                            'label' => $scale ? null : chr(65 + $index),
+                            'text' => $scale ? $scaleTexts[$optionKey] : $question->options[$optionKey],
                         ];
                     }
                 }
                 return [
                     'id' => $question->id,
+                    // Nama aspek tidak diperlihatkan ke siswa.
+                    'section' => $scale ? 'Kesiapan Sekolah' : $question->subject,
+                    'scale' => $scale,
                     'question' => $question->question,
                     'options' => $options,
                 ];
@@ -324,29 +529,40 @@ class ExamController extends Controller
     public function saveAnswer(Request $request, Exam $exam)
     {
         $data = $request->validate([
-            'question_id' => ['required', 'integer'],
-            'answer' => ['nullable', 'in:A,B,C,D'],
+            'answers' => ['required', 'array', 'max:500'],
+            'answers.*' => ['nullable', 'in:A,B,C,D'],
         ]);
-        $attempt = $this->ownedAttempt($exam);
-        if (!$this->ensureActive($attempt)) {
-            return response()->json(['message' => 'Sesi ujian tidak aktif atau waktu telah habis.'], 409);
-        }
+        $attemptId = $this->ownedAttempt($exam)->id;
 
-        $questionId = (string) $data['question_id'];
-        abort_unless(in_array($questionId, array_map('strval', $attempt->question_order ?? []), true), 422);
-        $question = ExamQuestion::where('exam_id', $exam->id)->findOrFail($data['question_id']);
-        $answer = $data['answer'] ?? null;
-        abort_if($answer !== null && !array_key_exists($answer, $question->options), 422);
+        return DB::transaction(function () use ($exam, $attemptId, $data) {
+            // Semua jawaban ada di satu kolom: kunci baris agar request bersamaan tidak saling menimpa.
+            $attempt = ExamAttempt::lockForUpdate()->findOrFail($attemptId);
+            if (!$this->ensureActive($attempt)) {
+                return response()->json(['message' => 'Sesi ujian tidak aktif atau waktu telah habis.'], 409);
+            }
 
-        $answers = $attempt->answers ?? [];
-        if ($answer === null) {
-            unset($answers[$questionId]);
-        } else {
-            $answers[$questionId] = $answer;
-        }
-        $attempt->update(['answers' => $answers]);
+            $allowedIds = array_map('strval', $attempt->question_order ?? []);
+            $questions = ExamQuestion::where('exam_id', $exam->id)
+                ->whereIn('id', array_keys($data['answers']))
+                ->get()
+                ->keyBy('id');
+            $answers = $attempt->answers ?? [];
 
-        return response()->json(['saved' => true, 'saved_at' => now()->toIso8601String()]);
+            foreach ($data['answers'] as $questionId => $answer) {
+                $question = $questions->get($questionId);
+                abort_unless($question && in_array((string) $questionId, $allowedIds, true), 422);
+                abort_if($answer !== null && !array_key_exists($answer, $question->options), 422);
+
+                if ($answer === null) {
+                    unset($answers[$questionId]);
+                } else {
+                    $answers[$questionId] = $answer;
+                }
+            }
+            $attempt->update(['answers' => $answers]);
+
+            return response()->json(['saved' => true, 'saved_at' => now()->toIso8601String()]);
+        });
     }
 
     public function violation(Exam $exam)
@@ -424,24 +640,23 @@ class ExamController extends Controller
 
     private function allowedTypes(PpdbRegistration $registration): array
     {
-        return match ($registration->form_data['major'] ?? null) {
-            'reguler', 'tahfidz' => ['general'],
-            'bahasa' => ['general', 'language'],
-            'ict' => ['general', 'ict'],
-            default => [],
-        };
+        return Exam::typesForMajor($registration->form_data['major'] ?? null);
     }
 
     private function newAttemptData(Exam $exam): array
     {
-        $questions = $exam->questions()->get();
-        if ($exam->shuffle_questions) {
-            $questions = $questions->shuffle()->values();
-        }
+        // Soal tetap berkelompok per mapel (diacak di dalam kelompoknya). Pernyataan
+        // kesiapan selalu di akhir, mengikuti urutan dokumen.
+        [$scale, $academic] = $exam->questions()->get()->partition(fn (ExamQuestion $question) => $question->isScale());
+        $questions = $academic
+            ->groupBy(fn (ExamQuestion $question) => (string) $question->subject)
+            ->flatMap(fn ($group) => $exam->shuffle_questions ? $group->shuffle() : $group)
+            ->concat($scale)
+            ->values();
         $optionOrders = [];
         foreach ($questions as $question) {
             $keys = array_keys($question->options);
-            if ($exam->shuffle_options) {
+            if ($exam->shuffle_options && !$question->isScale()) {
                 shuffle($keys);
             }
             $optionOrders[$question->id] = $keys;
@@ -484,128 +699,46 @@ class ExamController extends Controller
         return true;
     }
 
+    /**
+     * Tutup sesi yang waktunya habis tetapi pesertanya tidak kembali, agar nilainya muncul.
+     * Dijalankan saat admin membuka data hasil, jadi tidak memerlukan cron di hosting.
+     */
+    private function closeExpiredAttempts(): void
+    {
+        ExamAttempt::whereIn('status', ['in_progress', 'suspended'])
+            ->where('ends_at', '<=', now())
+            ->get()
+            ->each(fn (ExamAttempt $attempt) => $this->finishAttempt($attempt, 'submitted'));
+    }
+
     private function finishAttempt(ExamAttempt $attempt, string $status): void
     {
-        $attempt->update(['status' => $status, 'completed_at' => now()]);
+        // Bila waktu sudah habis, catat batas waktunya, bukan saat sistem menutup sesi.
+        $completedAt = $attempt->ends_at->isPast() ? $attempt->ends_at : now();
+        $attempt->update(['status' => $status, 'completed_at' => $completedAt]);
         $this->calculateScore($attempt);
     }
 
     private function calculateScore(ExamAttempt $attempt): void
     {
+        // Tanpa isi soal: soal bergambar berukuran besar dan tidak diperlukan untuk menilai.
         $questions = ExamQuestion::where('exam_id', $attempt->exam_id)
-            ->whereIn('id', $attempt->question_order ?? [])
-            ->get();
-        $answers = $attempt->answers ?? [];
-        $correct = $questions->filter(fn ($question) => ($answers[$question->id] ?? null) === $question->correct_option)->count();
-        $score = $questions->isEmpty() ? 0 : round(($correct / $questions->count()) * 100, 2);
-        $attempt->update(['score' => $score]);
-    }
-
-    private function readQuestionsFromDocx(string $path): array
-    {
-        $zip = new ZipArchive();
-        if ($zip->open($path) !== true) {
-            throw new \RuntimeException('File Word tidak dapat dibuka. Gunakan template .docx yang disediakan.');
-        }
-
-        $stat = $zip->statName('word/document.xml');
-        if (!$stat || $stat['size'] > 10 * 1024 * 1024) {
-            $zip->close();
-            throw new \RuntimeException('Dokumen Word tidak valid atau ukurannya terlalu besar.');
-        }
-        $xml = $zip->getFromName('word/document.xml');
-        $zip->close();
-        if (!is_string($xml)) {
-            throw new \RuntimeException('Isi dokumen Word tidak dapat dibaca.');
-        }
-
-        $previous = libxml_use_internal_errors(true);
-        $document = new DOMDocument();
-        $loaded = $document->loadXML($xml, LIBXML_NONET | LIBXML_NOBLANKS);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-        if (!$loaded) {
-            throw new \RuntimeException('Struktur dokumen Word tidak valid.');
-        }
-
-        $xpath = new DOMXPath($document);
-        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
-        $tables = $xpath->query('//w:tbl');
-        $questions = [];
-        $foundTemplateTable = false;
-
-        foreach ($tables as $table) {
-            $rows = $xpath->query('./w:tr', $table);
-            if (!$rows || $rows->length < 2) {
-                continue;
-            }
-            $header = $this->tableRow($xpath, $rows->item(0));
-            $normalized = array_map(fn ($value) => Str::lower(preg_replace('/[^a-z0-9]/i', '', $value)), $header);
-            $expected = ['nomor', 'pertanyaan', 'a', 'b', 'c', 'd', 'kunci'];
-            if (array_slice($normalized, 0, 7) !== $expected) {
-                continue;
-            }
-            $foundTemplateTable = true;
-
-            $seenQuestions = [];
-            for ($rowIndex = 1; $rowIndex < $rows->length; $rowIndex++) {
-                $cells = $this->tableRow($xpath, $rows->item($rowIndex));
-                if (count(array_filter($cells, fn ($cell) => trim($cell) !== '')) === 0) {
-                    continue;
-                }
-                if (count($cells) < 7) {
-                    throw new \RuntimeException('Baris ' . ($rowIndex + 1) . ' tidak memiliki 7 kolom lengkap.');
-                }
-                $number = trim($cells[0]);
-                $questionText = trim($cells[1]);
-                if (!ctype_digit($number) || (int) $number !== count($questions) + 1) {
-                    throw new \RuntimeException('Kolom Nomor harus berurutan mulai dari 1 dan tidak boleh duplikat.');
-                }
-                $normalizedQuestion = Str::lower(preg_replace('/\s+/', ' ', $questionText));
-                if (isset($seenQuestions[$normalizedQuestion])) {
-                    throw new \RuntimeException('Soal duplikat ditemukan pada baris ' . ($rowIndex + 1) . '.');
-                }
-                $seenQuestions[$normalizedQuestion] = true;
-                $options = ['A' => trim($cells[2]), 'B' => trim($cells[3]), 'C' => trim($cells[4]), 'D' => trim($cells[5])];
-                $correct = strtoupper(trim($cells[6]));
-                if ($questionText === '' || in_array('', $options, true) || !array_key_exists($correct, $options)) {
-                    throw new \RuntimeException('Baris ' . ($rowIndex + 1) . ' harus berisi soal, empat pilihan, dan kunci A/B/C/D.');
-                }
-                $questions[] = [
-                    'question' => $questionText,
-                    'options' => $options,
-                    'correct_option' => $correct,
-                ];
-            }
-        }
-
-        if (!$foundTemplateTable || !$questions) {
-            throw new \RuntimeException('Tabel soal tidak ditemukan atau belum berisi soal. Unduh dan gunakan template Word resmi.');
-        }
-
-        return $questions;
-    }
-
-    private function tableRow(DOMXPath $xpath, \DOMNode $row): array
-    {
-        $cells = $xpath->query('./w:tc', $row);
-        $values = [];
-        foreach ($cells as $cell) {
-            $texts = $xpath->query('.//w:t', $cell);
-            $value = '';
-            foreach ($texts as $text) {
-                $value .= $text->textContent;
-            }
-            $values[] = $value;
-        }
-        return $values;
+            ->get(['id', 'position', 'subject', 'correct_option']);
+        // Baca ulang: jawaban bisa tersimpan setelah $attempt dimuat (misalnya tepat saat dikirim).
+        $summary = app(ExamScoring::class)->summarize($questions, $attempt->fresh());
+        // Nilai akhir hanya dari soal akademik; kesiapan sekolah dilaporkan terpisah.
+        $attempt->update(['score' => $summary['score']]);
     }
 
     private function templateDocumentXml(): string
     {
         $escape = fn ($value) => htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-        $headers = ['Nomor', 'Pertanyaan', 'A', 'B', 'C', 'D', 'Kunci'];
-        $rows = [$headers, ['1', 'Tulis pertanyaan di sini', 'Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D', 'A']];
+        $rows = [
+            ['Nomor', 'Mapel', 'Pertanyaan', 'A', 'B', 'C', 'D', 'Kunci'],
+            ['1', 'Matematika', 'Tulis pertanyaan di sini', 'Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D', 'A'],
+            ['2', 'Kesiapan: Kemandirian', 'Tulis pernyataan positif di sini', 'SS', 'S', 'TS', 'STS', '+'],
+            ['3', 'Kesiapan: Kemandirian', 'Tulis pernyataan negatif di sini', 'SS', 'S', 'TS', 'STS', '-'],
+        ];
         $tableRows = '';
         foreach ($rows as $row) {
             $cells = '';
@@ -619,6 +752,9 @@ class ExamController extends Controller
             . '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
             . '<w:p><w:r><w:t>Template Import Soal Ujian PPDB</w:t></w:r></w:p>'
             . '<w:p><w:r><w:t>Isi satu baris untuk setiap soal. Jangan mengubah urutan atau nama kolom. Pilihan wajib A-D dan kunci berisi A, B, C, atau D.</w:t></w:r></w:p>'
+            . '<w:p><w:r><w:t>Mapel: nilai dihitung terpisah untuk setiap nama, jadi tulis sama persis antarbaris.</w:t></w:r></w:p>'
+            . '<w:p><w:r><w:t>Skala kesiapan: Mapel diawali "Kesiapan: " lalu nama aspek, pilihan SS, S, TS, STS, kunci + (positif) atau - (negatif, skor dibalik).</w:t></w:r></w:p>'
+            . '<w:p><w:r><w:t>Gambar (PNG/JPG/GIF, maks. 1 MB) dan rumus (Insert &gt; Equation) boleh diletakkan di sel Pertanyaan atau pilihan.</w:t></w:r></w:p>'
             . '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/></w:tblPr>' . $tableRows . '</w:tbl>'
             . '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr>'
             . '</w:body></w:document>';

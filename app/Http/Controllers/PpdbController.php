@@ -2,45 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\InteractsWithFastApi;
 use App\Models\PpdbAccount;
 use App\Models\PpdbRegistration;
 use App\Services\TelegramNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 class PpdbController extends Controller
 {
-    use InteractsWithFastApi;
-
     /**
-     * Helper: Cari entri akun & registrasi calon siswa dari sesi saat ini atau fallback API.
+     * Helper: Cari entri akun & registrasi calon siswa dari sesi saat ini.
      */
     protected function getCurrentRegistration(): ?PpdbRegistration
     {
-        // Khusus dalam mode testing (PHPUnit/Pest), utamakan respons dari mocked API jika ada
-        if (app()->environment('testing') && session()->has('api_token') && !str_starts_with(session('api_token'), 'local_auth_')) {
-            try {
-                $response = $this->httpWithToken()->get($this->backendUrl() . '/api/ppdb/my-registration');
-                if ($response->successful()) {
-                    $remoteData = $response->json();
-                    return new PpdbRegistration([
-                        'id' => $remoteData['id'] ?? 'mock-reg-id-999',
-                        'account_id' => $remoteData['account_id'] ?? session('account_id'),
-                        'payment_status' => $remoteData['payment_status'] ?? 'unpaid',
-                        'payment_amount' => (float)($remoteData['payment_amount'] ?? 0),
-                        'payment_proof_path' => $remoteData['payment_proof_path'] ?? null,
-                        'registration_status' => $remoteData['registration_status'] ?? 'pending',
-                        'form_data' => $remoteData['form_data'] ?? null,
-                    ]);
-                }
-            } catch (\Throwable $e) {
-                // Fallback to local
-            }
-        }
-
         $accountId = session('account_id');
         $email = session('email');
 
@@ -55,67 +31,7 @@ class PpdbController extends Controller
             $account = PpdbAccount::with('registration')->where('email', $email)->first();
         }
 
-        // 1. JIKA AKUN & REGISTRASI LOKAL SUDAH ADA, LANGSUNG KEMBALIKAN (LOCAL WINS)
-        if ($account && $account->registration) {
-            return $account->registration;
-        }
-
-        // 2. Fallback: Jika di lokal belum ada dan session memiliki api_token, coba sinkronkan status dari API backend
-        if (session()->has('api_token')) {
-            try {
-                $response = $this->httpWithToken()->get($this->backendUrl() . '/api/ppdb/my-registration');
-                if ($response->successful()) {
-                    $remoteData = $response->json();
-                    $userEmail = session('email', 'pendaftar@example.com');
-                    $userName = session('full_name', 'Calon Siswa');
-
-                    if (!$account) {
-                        $account = PpdbAccount::firstOrCreate(
-                            ['email' => $userEmail],
-                            [
-                                'full_name' => $userName,
-                                'password' => Hash::make('PpdbSecret123!'),
-                                'remote_id' => $remoteData['account_id'] ?? null,
-                                'sync_status' => 'synced',
-                            ]
-                        );
-                    }
-
-                    $reg = PpdbRegistration::where('account_id', $account->id)->first();
-                    if (!$reg) {
-                        $reg = PpdbRegistration::create([
-                            'account_id' => $account->id,
-                            'payment_status' => $remoteData['payment_status'] ?? 'unpaid',
-                            'payment_amount' => (float)($remoteData['payment_amount'] ?? 0),
-                            'payment_proof_path' => $remoteData['payment_proof_path'] ?? null,
-                            'registration_status' => $remoteData['registration_status'] ?? 'pending',
-                            'form_data' => $remoteData['form_data'] ?? null,
-                            'remote_id' => $remoteData['id'] ?? null,
-                            'sync_status' => 'synced',
-                        ]);
-                    } else {
-                        // Jangan timpa status lokal jika lokal sudah paid / pending_verification
-                        $localStatus = $reg->payment_status;
-                        $newStatus = in_array($localStatus, ['paid', 'pending_verification']) ? $localStatus : ($remoteData['payment_status'] ?? $localStatus);
-                        $reg->update([
-                            'payment_status' => $newStatus,
-                            'payment_amount' => isset($remoteData['payment_amount']) ? (float)$remoteData['payment_amount'] : $reg->payment_amount,
-                            'payment_proof_path' => $reg->payment_proof_path ?: ($remoteData['payment_proof_path'] ?? null),
-                            'registration_status' => $remoteData['registration_status'] ?? $reg->registration_status,
-                            'form_data' => $remoteData['form_data'] ?? $reg->form_data,
-                            'remote_id' => $remoteData['id'] ?? $reg->remote_id,
-                        ]);
-                    }
-
-                    session(['account_id' => $account->id]);
-                    return $reg;
-                }
-            } catch (\Throwable $e) {
-                // API unreachable or offline
-            }
-        }
-
-        return $account?->registration;
+                return $account?->registration;
     }
 
     /**
@@ -199,24 +115,10 @@ class PpdbController extends Controller
                     'sender_bank_name' => $senderBank,
                     'sender_name' => $senderName,
                     'payment_proof_path' => $webPath,
-                    'sync_status' => 'pending',
-                    'sync_message' => 'Bukti pembayaran baru (' . ($paymentMethod === 'cash' ? 'Tunai/Cash' : 'Transfer TF') . ') diunggah oleh siswa',
                 ]);
             }
 
-            // 3. Coba kirimkan juga ke remote backend jika terhubung
-            try {
-                $uploadedFilePath = $uploadDir . DIRECTORY_SEPARATOR . $filename;
-                $this->httpWithToken()
-                    ->attach('file', file_get_contents($uploadedFilePath), $filename)
-                    ->post($this->backendUrl() . '/api/ppdb/upload-payment', [
-                        'payment_method' => $paymentMethod,
-                    ]);
-            } catch (\Throwable $e) {
-                // Offline fallback
-            }
-
-            // 4. Kirim notifikasi ke Grup Telegram Panitia PPDB (Fail-safe)
+            // 3. Kirim notifikasi ke Grup Telegram Panitia PPDB (Fail-safe)
             try {
                 $studentData = [
                     'full_name' => session('full_name', $registration?->account?->full_name ?? 'Calon Siswa'),
@@ -319,7 +221,7 @@ class PpdbController extends Controller
 
     /**
      * Submit multi-step registration form as a Nested JSON payload.
-     * Simpan ke MySQL lokal dan juga sync ke API jika online.
+     * Simpan ke database lokal.
      */
     public function submitForm(Request $request)
     {
@@ -391,17 +293,19 @@ class PpdbController extends Controller
             'mother_whatsapp' => [$isMotherRequired ? 'required' : 'nullable', 'string', 'max:20'],
             'mother_email' => [$isMotherRequired ? 'required' : 'nullable', 'email', 'max:150'],
 
-            // Data Wali (opsional; seluruh rinciannya wajib jika dipilih)
+            // Data Wali (opsional; nama hanya diminta bila data wali lain diisi, agar isiannya tidak terbuang)
             'has_guardian' => ['nullable', 'boolean'],
-            'guardian_nik' => ['required_if:has_guardian,1', 'nullable', 'string', 'digits:16'],
-            'guardian_name' => ['required_if:has_guardian,1', 'nullable', 'string', 'max:150'],
-            'guardian_birth_year' => ['required_if:has_guardian,1', 'nullable', 'digits:4'],
-            'guardian_education' => ['required_if:has_guardian,1', 'nullable', 'string'],
-            'guardian_occupation' => ['required_if:has_guardian,1', 'nullable', 'string'],
-            'guardian_income' => ['required_if:has_guardian,1', 'nullable', 'string'],
-            'guardian_phone' => ['required_if:has_guardian,1', 'nullable', 'string', 'max:20'],
-            'guardian_whatsapp' => ['required_if:has_guardian,1', 'nullable', 'string', 'max:20'],
-            'guardian_email' => ['required_if:has_guardian,1', 'nullable', 'email', 'max:150'],
+            'guardian_nik' => ['nullable', 'string', 'digits:16'],
+            'guardian_name' => [Rule::requiredIf(fn () => $request->boolean('has_guardian')
+                && collect(['nik', 'birth_year', 'education', 'occupation', 'income', 'phone', 'whatsapp', 'email'])
+                    ->contains(fn ($field) => $request->filled("guardian_{$field}"))), 'nullable', 'string', 'max:150'],
+            'guardian_birth_year' => ['nullable', 'digits:4'],
+            'guardian_education' => ['nullable', 'string'],
+            'guardian_occupation' => ['nullable', 'string'],
+            'guardian_income' => ['nullable', 'string'],
+            'guardian_phone' => ['nullable', 'string', 'max:20'],
+            'guardian_whatsapp' => ['nullable', 'string', 'max:20'],
+            'guardian_email' => ['nullable', 'email', 'max:150'],
         ], [
             'major.required' => 'Silakan pilih jurusan yang diminati.',
             'school_origin.required' => 'Nama asal sekolah wajib diisi.',
@@ -417,6 +321,7 @@ class PpdbController extends Controller
             'mother_nik.required' => 'NIK Ibu wajib diisi 16 digit.',
             'mother_nik.digits' => 'NIK Ibu harus 16 digit.',
             'guardian_nik.digits' => 'NIK Wali harus 16 digit.',
+            'guardian_name.required' => 'Isi nama wali, atau kosongkan seluruh data wali.',
         ]);
 
         // 2. Merakit student_parents
@@ -483,7 +388,7 @@ class PpdbController extends Controller
                 'parent' => [
                     'nik' => $request->guardian_nik,
                     'full_name' => $request->guardian_name,
-                    'birth_year' => (string) $request->guardian_birth_year,
+                    'birth_year' => $request->guardian_birth_year ? (string) $request->guardian_birth_year : null,
                     'education_code' => $request->guardian_education,
                     'occupation_code' => $request->guardian_occupation,
                     'income_code' => $request->guardian_income,
@@ -553,8 +458,6 @@ class PpdbController extends Controller
 
                 $registration->update([
                     'form_data' => $nestedPayload,
-                    'sync_status' => 'pending',
-                    'sync_message' => 'Formulir diperbarui oleh siswa, siap disinkronkan',
                 ]);
 
                 if ($registration->account) {
@@ -562,17 +465,8 @@ class PpdbController extends Controller
                         'nik' => $request->nik,
                         'full_name' => $request->full_name,
                         'phone' => $request->mobile_number,
-                        'sync_status' => 'pending',
                     ]);
                 }
-            }
-
-            // Coba kirim juga ke backend API jika online
-            try {
-                $this->httpWithToken()
-                    ->put($this->backendUrl() . '/api/ppdb/registration-form', $nestedPayload);
-            } catch (\Throwable $e) {
-                // Offline fallback
             }
 
             return redirect()->route('dashboard')->with('success', 'Formulir pendaftaran berhasil disimpan dan diperbarui!');
@@ -636,7 +530,6 @@ class PpdbController extends Controller
                 'registration' => $registrationArray,
                 'formData' => $formData,
                 'documents' => $documents,
-                'backendUrl' => $this->backendUrl(),
                 'user' => [
                     'full_name' => session('full_name', $registrationModel->account?->full_name),
                     'email' => session('email', $registrationModel->account?->email),
@@ -702,7 +595,6 @@ class PpdbController extends Controller
             return view('ppdb.upload', [
                 'registration' => $registrationArray,
                 'documents' => $documents,
-                'backendUrl' => $this->backendUrl(),
             ]);
 
         } catch (\Exception $e) {
@@ -766,7 +658,6 @@ class PpdbController extends Controller
 
                 $registration->update([
                     'form_data' => $formData,
-                    'sync_status' => 'pending',
                 ]);
 
                 return redirect()->route('ppdb.upload')->with('success', 'Berkas berhasil dihapus.');
@@ -834,19 +725,7 @@ class PpdbController extends Controller
 
             $registration->update([
                 'form_data' => $formData,
-                'sync_status' => 'pending',
-                'sync_message' => 'Berkas dokumen diperbarui, siap disinkronkan',
             ]);
-
-            // Sinkronkan ke API remote jika online atau test
-            if (app()->environment('testing') || session()->has('api_token')) {
-                try {
-                    $targetRemoteId = $registration->remote_id ?: $registration->id;
-                    $this->httpWithToken()->put($this->backendUrl() . '/api/ppdb/registrations/' . $targetRemoteId, [
-                        'form_data' => $formData,
-                    ]);
-                } catch (\Throwable $e) {}
-            }
 
             $totalActive = count(array_filter(['kk', 'akta', 'nisn', 'foto'], fn($k) => !empty($existingDocs[$k])));
             $msg = $uploadedCount > 0 

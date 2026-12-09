@@ -80,13 +80,10 @@
         </div>
 
         <div class="d-flex align-items-center gap-2">
-            <form action="{{ route('admin.ppdb.sync') }}" method="POST" class="d-inline mb-0">
-                @csrf
-                <button type="submit" class="btn btn-sm btn-success fw-semibold d-inline-flex align-items-center gap-1 shadow-sm px-3" onclick="return confirm('Kirim seluruh data lokal yang belum tersinkron ke Master Data API?')">
-                    <span class="material-symbols-outlined" style="font-size:16px;">sync</span>
-                    <span>Sinkron ke Master API</span>
-                </button>
-            </form>
+            <a href="{{ route('admin.ppdb.test-cards', request()->only(['search', 'major', 'payment_status', 'registration_status'])) }}" target="_blank" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 fw-semibold" title="Cetak kartu tes semua siswa sesuai filter saat ini">
+                <span class="material-symbols-outlined" style="font-size:18px;">badge</span>
+                <span>Cetak Semua Kartu Tes</span>
+            </a>
             <div class="dropdown">
                 <button class="btn btn-sm btn-outline-success dropdown-toggle d-inline-flex align-items-center gap-1 fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="material-symbols-outlined" style="font-size:18px;">download</span>
@@ -141,7 +138,7 @@
                         $major = $form['major'] ?? ($reg['student']['major'] ?? null);
                         $hasProof = !empty($reg['payment_proof_path']);
                         $hasForm = ppdb_is_form_filled($reg);
-                        $docData = ppdb_get_student_documents($reg, $backendUrl);
+                        $docData = ppdb_get_student_documents($reg);
                         $upDocs = $docData['uploaded_count'];
                     @endphp
                     <tr>
@@ -181,7 +178,7 @@
                             @endif
 
                             @if($hasProof)
-                                <a href="{{ ppdb_proof_url($reg['payment_proof_path'], $backendUrl) }}" target="_blank" class="badge bg-light text-secondary border text-decoration-none ms-1" title="Lihat Bukti Transfer">
+                                <a href="{{ ppdb_proof_url($reg['payment_proof_path']) }}" target="_blank" class="badge bg-light text-secondary border text-decoration-none ms-1" title="Lihat Bukti Transfer">
                                     <span class="material-symbols-outlined align-middle" style="font-size:12px;">image</span>
                                 </a>
                             @endif
@@ -235,6 +232,16 @@
                                 <a href="{{ route('admin.ppdb.edit', $reg['id']) }}" class="btn btn-sm btn-outline-secondary py-1 px-2" style="font-size: 12px;" title="Edit Data Siswa">
                                     Edit
                                 </a>
+
+                                @if(ppdb_can_print_test_card($reg))
+                                    <a href="{{ route('admin.ppdb.test-cards', $reg['id']) }}" target="_blank" class="btn btn-sm btn-outline-success py-1 px-2" title="Cetak Kartu Tes" aria-label="Cetak Kartu Tes">
+                                        <span class="material-symbols-outlined align-middle" style="font-size:16px;">badge</span>
+                                    </a>
+                                @else
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2" disabled title="Kartu tes belum tersedia: pembayaran belum lunas atau NIK/jurusan belum diisi" aria-label="Kartu tes belum tersedia">
+                                        <span class="material-symbols-outlined align-middle" style="font-size:16px;">badge</span>
+                                    </button>
+                                @endif
 
                                 @if($hasProof && $pStatus !== 'paid')
                                     <button type="button" class="btn btn-sm btn-warning text-dark py-1 px-2" data-bs-toggle="modal" data-bs-target="#verifyModal{{ $reg['id'] }}" title="Verifikasi Bukti">
@@ -347,11 +354,11 @@
                                                     </div>
 
                                                     <div class="mb-3 text-center">
-                                                        <a href="{{ ppdb_proof_url($reg['payment_proof_path'], $backendUrl) }}" target="_blank" class="d-inline-block border rounded-3 p-1 bg-light">
-                                                            <img src="{{ ppdb_proof_url($reg['payment_proof_path'], $backendUrl) }}" alt="Bukti Transfer" style="max-height: 180px; max-width: 100%; object-fit: contain;" class="rounded">
+                                                        <a href="{{ ppdb_proof_url($reg['payment_proof_path']) }}" target="_blank" class="d-inline-block border rounded-3 p-1 bg-light">
+                                                            <img src="{{ ppdb_proof_url($reg['payment_proof_path']) }}" alt="Bukti Transfer" style="max-height: 180px; max-width: 100%; object-fit: contain;" class="rounded">
                                                         </a>
                                                         <div class="mt-1">
-                                                            <a href="{{ ppdb_proof_url($reg['payment_proof_path'], $backendUrl) }}" target="_blank" class="small fw-semibold text-primary text-decoration-none">
+                                                            <a href="{{ ppdb_proof_url($reg['payment_proof_path']) }}" target="_blank" class="small fw-semibold text-primary text-decoration-none">
                                                                 Perbesar Bukti Transfer &rarr;
                                                             </a>
                                                         </div>

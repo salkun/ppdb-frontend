@@ -291,8 +291,6 @@ class TelegramNotificationService
         }
         $reg->payment_verified_at = now();
         $reg->payment_verified_by = "Telegram" . ($isPaid ? "" : " (Ditolak)") . ": {$adminDisplay}";
-        $reg->sync_status = 'pending';
-        $reg->sync_message = "Status pembayaran {$targetStatus} diverifikasi via Telegram oleh {$adminDisplay}";
         $reg->save();
 
         // Jawaban Popup Alert langsung ke admin yang menekan tombol
@@ -324,7 +322,6 @@ class TelegramNotificationService
 
         // Tugas lambat dijalankan SETELAH balasan Telegram terkirim (batas webhook Telegram ~5 detik)
         try {
-            $this->syncPaymentToBackend($reg, $targetStatus);
             if ($isPaid) {
                 PaymentEmailService::sendVerified($reg);
             }
@@ -474,10 +471,7 @@ class TelegramNotificationService
         }
         $reg->payment_verified_at = now();
         $reg->payment_verified_by = "Telegram: {$adminDisplay}";
-        $reg->sync_status = 'pending';
         $reg->save();
-
-        $this->syncPaymentToBackend($reg, $targetStatus);
 
         if ($isPaid) {
             PaymentEmailService::sendVerified($reg);
@@ -495,24 +489,6 @@ class TelegramNotificationService
 
         $this->sendMessage($chatId, $reply);
         return ['success' => true, 'status' => $targetStatus, 'student' => $studentName];
-    }
-
-    /**
-     * Sinkronisasi status pembayaran ke FastAPI Backend jika online.
-     */
-    protected function syncPaymentToBackend(PpdbRegistration $reg, string $status): void
-    {
-        try {
-            $targetRemoteId = $reg->remote_id ?: $reg->id;
-            $backendUrl = rtrim((string) config('ppdb.api_url', 'http://127.0.0.1:8001'), '/');
-
-            Http::timeout(5)->put("{$backendUrl}/api/ppdb/verify-payment/{$targetRemoteId}", [
-                'payment_status' => $status,
-                'payment_amount' => (float) (isset($reg->payment_amount) && $reg->payment_amount !== null && $reg->payment_amount !== '' ? $reg->payment_amount : 400000.00),
-            ]);
-        } catch (\Throwable $e) {
-            // Offline fallback
-        }
     }
 
     /**

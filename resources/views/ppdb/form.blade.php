@@ -1074,13 +1074,13 @@
                                     Calon siswa diasuh / tinggal bersama Wali (selain orang tua kandung)
                                 </label>
                             </div>
-                            <div class="form-text mt-2">Jika dipilih, semua data Wali wajib diisi.</div>
+                            <div class="form-text mt-2">Data wali bersifat opsional. Isi yang diketahui saja; cantumkan nama wali bila mengisi data lainnya.</div>
                         </div>
 
                         <div id="guardian-fields" class="{{ $hasGuardian ? '' : 'd-none' }}">
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label for="guardian_nik" class="db-label">NIK Wali <span class="text-danger guardian-req-star {{ $hasGuardian ? '' : 'd-none' }}">*</span></label>
+                                    <label for="guardian_nik" class="db-label">NIK Wali</label>
                                     <input type="text" 
                                            class="db-input" 
                                            id="guardian_nik" 
@@ -1089,24 +1089,22 @@
                                            placeholder="16 digit NIK wali" 
                                            maxlength="16" 
                                            inputmode="numeric"
-                                           {{ $hasGuardian ? 'required' : '' }}
                                            {{ $isLocked ? 'disabled' : '' }}>
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label for="guardian_name" class="db-label">Nama Lengkap Wali <span class="text-danger guardian-req-star {{ $hasGuardian ? '' : 'd-none' }}">*</span></label>
+                                    <label for="guardian_name" class="db-label">Nama Lengkap Wali</label>
                                     <input type="text" 
                                            class="db-input" 
                                            id="guardian_name" 
                                            name="guardian_name" 
                                            value="{{ old('guardian_name', $guardian['full_name'] ?? '') }}" 
                                            placeholder="Nama lengkap wali siswa"
-                                           {{ $hasGuardian ? 'required' : '' }}
                                            {{ $isLocked ? 'disabled' : '' }}>
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label for="guardian_birth_year" class="db-label">Tahun Lahir Wali <span class="text-danger guardian-req-star {{ $hasGuardian ? '' : 'd-none' }}">*</span></label>
+                                    <label for="guardian_birth_year" class="db-label">Tahun Lahir Wali</label>
                                     <input type="number" 
                                            class="db-input" 
                                            id="guardian_birth_year" 
@@ -1116,13 +1114,12 @@
                                            min="1930" 
                                            max="2015" 
                                            inputmode="numeric"
-                                           {{ $hasGuardian ? 'required' : '' }}
                                            {{ $isLocked ? 'disabled' : '' }}>
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label for="guardian_education" class="db-label">Pendidikan Terakhir <span class="text-danger guardian-req-star {{ $hasGuardian ? '' : 'd-none' }}">*</span></label>
-                                    <select class="db-select" id="guardian_education" name="guardian_education" {{ $hasGuardian ? 'required' : '' }} {{ $isLocked ? 'disabled' : '' }}>
+                                    <label for="guardian_education" class="db-label">Pendidikan Terakhir</label>
+                                    <select class="db-select" id="guardian_education" name="guardian_education" {{ $isLocked ? 'disabled' : '' }}>
                                         <option value="">Pilih Pendidikan</option>
                                         @foreach($educationList as $code => $label)
                                             <option value="{{ $code }}" {{ old('guardian_education', $guardian['education_code'] ?? '') == $code ? 'selected' : '' }}>{{ $label }}</option>
@@ -1131,7 +1128,7 @@
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label for="guardian_occupation" class="db-label">Pekerjaan Wali <span class="text-danger guardian-req-star {{ $hasGuardian ? '' : 'd-none' }}">*</span></label>
+                                    <label for="guardian_occupation" class="db-label">Pekerjaan Wali</label>
                                     @php
                                         $gOccVal = old('guardian_occupation', $guardian['occupation_code'] ?? ($guardian['occupation'] ?? ''));
                                         if (isset($occupationList[$gOccVal])) {
@@ -1144,13 +1141,12 @@
                                            name="guardian_occupation"
                                            value="{{ $gOccVal }}"
                                            placeholder="Contoh: Pensiunan, Wiraswasta, dll"
-                                           {{ $hasGuardian ? 'required' : '' }}
                                            {{ $isLocked ? 'disabled' : '' }}>
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label for="guardian_income" class="db-label">Penghasilan Bulanan <span class="text-danger guardian-req-star {{ $hasGuardian ? '' : 'd-none' }}">*</span></label>
-                                    <select class="db-select" id="guardian_income" name="guardian_income" {{ $hasGuardian ? 'required' : '' }} {{ $isLocked ? 'disabled' : '' }}>
+                                    <label for="guardian_income" class="db-label">Penghasilan Bulanan</label>
+                                    <select class="db-select" id="guardian_income" name="guardian_income" {{ $isLocked ? 'disabled' : '' }}>
                                         <option value="">Pilih Penghasilan</option>
                                         @php $gInc = old('guardian_income', $guardian['income_code'] ?? ''); @endphp
                                         @foreach($incomeList as $code => $label)
@@ -1160,7 +1156,7 @@
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label for="guardian_phone" class="db-label">No HP Wali <span class="text-danger guardian-req-star {{ $hasGuardian ? '' : 'd-none' }}">*</span></label>
+                                    <label for="guardian_phone" class="db-label">No HP Wali</label>
                                     <input type="text" 
                                            class="db-input" 
                                            id="guardian_phone" 
@@ -1168,12 +1164,11 @@
                                            value="{{ old('guardian_phone', $guardian['phone_number'] ?? '') }}" 
                                            placeholder="0812..." 
                                            inputmode="tel"
-                                           {{ $hasGuardian ? 'required' : '' }}
                                            {{ $isLocked ? 'disabled' : '' }}>
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label for="guardian_whatsapp" class="db-label">No WhatsApp Wali <span class="text-danger guardian-req-star {{ $hasGuardian ? '' : 'd-none' }}">*</span></label>
+                                    <label for="guardian_whatsapp" class="db-label">No WhatsApp Wali</label>
                                     <input type="text" 
                                            class="db-input" 
                                            id="guardian_whatsapp" 
@@ -1181,12 +1176,11 @@
                                            value="{{ old('guardian_whatsapp', $guardian['whatsapp_number'] ?? '') }}" 
                                            placeholder="0812..." 
                                            inputmode="tel"
-                                           {{ $hasGuardian ? 'required' : '' }}
                                            {{ $isLocked ? 'disabled' : '' }}>
                                 </div>
 
                                 <div class="col-12">
-                                    <label for="guardian_email" class="db-label">Alamat Email Wali <span class="text-danger guardian-req-star {{ $hasGuardian ? '' : 'd-none' }}">*</span></label>
+                                    <label for="guardian_email" class="db-label">Alamat Email Wali</label>
                                     <input type="email" 
                                            class="db-input" 
                                            id="guardian_email" 
@@ -1194,7 +1188,6 @@
                                            value="{{ old('guardian_email', $guardian['email'] ?? '') }}" 
                                            placeholder="wali@email.com"
                                            inputmode="email"
-                                           {{ $hasGuardian ? 'required' : '' }}
                                            {{ $isLocked ? 'disabled' : '' }}>
                                 </div>
                             </div>
@@ -1475,12 +1468,6 @@
         const guardianFields = document.getElementById('guardian-fields');
         if (guardianFields) {
             guardianFields.classList.toggle('d-none', !isChecked);
-            guardianFields.querySelectorAll('input, select, textarea').forEach(input => {
-                input.required = isChecked;
-            });
-            guardianFields.querySelectorAll('.guardian-req-star').forEach(star => {
-                star.classList.toggle('d-none', !isChecked);
-            });
         }
     }
 

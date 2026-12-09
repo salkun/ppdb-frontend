@@ -7,6 +7,13 @@
     .exam-mode .db-viewport { width: 100%; min-height: 100vh; }
     .exam-shell { max-width: 1000px; margin: auto; padding: 1.25rem; }
     .exam-question { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.25rem; margin-bottom: 1rem; }
+    .exam-content { min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-block: .35em; }
+    .exam-content img { max-width: 100%; height: auto; vertical-align: middle; }
+    .exam-content math { font-size: 1.15em; math-style: normal; }
+    .exam-nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: .4rem; max-height: 35vh; overflow-y: auto; margin-top: .75rem; }
+    .exam-nav[hidden] { display: none; }
+    .exam-nav-item { min-height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-weight: 600; }
+    .exam-nav-item.is-answered { border-color: #005ab4; background: #005ab4; color: #fff; }
     .exam-option { display: flex; gap: .75rem; align-items: flex-start; padding: .7rem; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: .5rem; cursor: pointer; }
     .exam-option:has(input:checked) { border-color: #005ab4; background: #eff6ff; }
     .exam-status { position: sticky; top: 0; z-index: 4; background: #f8fafc; padding: .75rem 0; }
@@ -24,9 +31,20 @@
      data-pending-storage-key="ppdb-exam-pending-{{ $attempt->id }}"
      data-attempt-active="{{ $attempt->status === 'in_progress' ? 'true' : 'false' }}"></div>
 <div class="exam-shell">
-    <div class="exam-status d-flex justify-content-between align-items-center border-bottom mb-3">
-        <div><h1 class="h4 fw-bold mb-1">{{ $exam->title }}</h1><span id="saveStatus" class="small text-muted">Jawaban tersimpan otomatis</span></div>
-        <div class="badge bg-primary fs-6" id="examTimer" data-ends-at="{{ $attempt->ends_at->toIso8601String() }}" data-server-now="{{ now()->toIso8601String() }}">--:--:--</div>
+    <div class="exam-status border-bottom mb-3">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <div><h1 class="h4 fw-bold mb-1">{{ $exam->title }}</h1><span id="saveStatus" class="small text-muted">Jawaban tersimpan otomatis</span></div>
+            <div class="badge bg-primary fs-6" id="examTimer" data-ends-at="{{ $attempt->ends_at->toIso8601String() }}" data-server-now="{{ now()->toIso8601String() }}">--:--:--</div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center gap-2 mt-2">
+            <span class="small fw-semibold" id="answeredCount" aria-live="polite"></span>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="toggleQuestionNav" aria-expanded="false" aria-controls="questionNav">Daftar soal</button>
+        </div>
+        <nav class="exam-nav" id="questionNav" aria-label="Nomor soal" hidden>
+            @foreach($questions as $index => $question)
+                <button type="button" class="exam-nav-item" data-target="question-{{ $question['id'] }}">{{ $index + 1 }}</button>
+            @endforeach
+        </nav>
     </div>
 
     @if($attempt->status === 'suspended')
@@ -40,12 +58,18 @@
     <form id="examForm" method="POST" action="{{ route('exams.submit', $exam) }}">
         @csrf
         @foreach($questions as $index => $question)
-            <section class="exam-question">
-                <h2 class="h6 fw-bold">{{ $index + 1 }}. {{ $question['question'] }}</h2>
+            @if($question['section'] && $question['section'] !== ($questions[$index - 1]['section'] ?? null))
+                <h2 class="h5 fw-bold mt-4 mb-2">{{ $question['section'] }}</h2>
+                @if($question['scale'])
+                    <p class="text-secondary">Tidak ada jawaban benar atau salah. Pilih yang paling menggambarkan kebiasaan atau keadaanmu selama ini.</p>
+                @endif
+            @endif
+            <section class="exam-question" id="question-{{ $question['id'] }}">
+                <div class="exam-content fw-bold mb-1">{{ $index + 1 }}. {!! \App\Support\ExamContent::html($question['question']) !!}</div>
                 @foreach($question['options'] as $option)
                     <label class="exam-option">
                         <input type="radio" name="answer-{{ $question['id'] }}" value="{{ $option['key'] }}" data-question-id="{{ $question['id'] }}" @checked(($attempt->answers[$question['id']] ?? null) === $option['key']) @disabled($attempt->status !== 'in_progress')>
-                        <span><strong>{{ $option['label'] }}.</strong> {{ $option['text'] }}</span>
+                        <span class="exam-content">@if($option['label'])<strong>{{ $option['label'] }}.</strong> @endif{!! \App\Support\ExamContent::html($option['text']) !!}</span>
                     </label>
                 @endforeach
             </section>
@@ -86,7 +110,7 @@
     var violationPending = false;
     var unreportedDeparture = false;
     var pendingAnswers = {};
-    var savingAnswers = {};
+    var savingRequest = null;
     var submitting = false;
     var submitPending = false;
     var navigationInProgress = false;
@@ -128,50 +152,38 @@
     var timerInterval = setInterval(tick, 1000);
     tick();
 
-    function savePendingAnswer(questionId) {
-        if (savingAnswers[questionId]) {
-            return savingAnswers[questionId].then(function (saved) {
-                if (!saved) return false;
-                return pendingAnswers[questionId] === undefined
-                    ? true
-                    : savePendingAnswer(questionId);
+    // Hanya satu request simpan yang berjalan; semua jawaban yang belum terkirim digabung di dalamnya.
+    function flushPendingAnswers() {
+        if (savingRequest) {
+            return savingRequest.then(function (saved) {
+                return saved ? flushPendingAnswers() : false;
             });
         }
-        var answer = pendingAnswers[questionId];
-        if (answer === undefined) return Promise.resolve(true);
+        var batch = Object.assign({}, pendingAnswers);
+        if (!Object.keys(batch).length) return Promise.resolve(true);
         status.textContent = 'Menyimpan...';
-        var saving = fetch(answerUrl, {
+        savingRequest = fetch(answerUrl, {
                 method: 'POST',
                 credentials: 'same-origin',
                 cache: 'no-store',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
-                body: JSON.stringify({ question_id: questionId, answer: answer })
+                body: JSON.stringify({ answers: batch })
             }).then(function (response) {
                 if (!response.ok) throw new Error('Jawaban belum tersimpan.');
-                if (pendingAnswers[questionId] === answer) delete pendingAnswers[questionId];
+                Object.keys(batch).forEach(function (questionId) {
+                    if (pendingAnswers[questionId] === batch[questionId]) delete pendingAnswers[questionId];
+                });
                 persistPendingAnswers();
                 status.textContent = 'Tersimpan ' + new Date().toLocaleTimeString();
                 return true;
             }).catch(function () {
                 status.textContent = 'Koneksi terganggu. Jawaban lokal akan dicoba simpan kembali saat tersambung.';
                 return false;
+            }).then(function (saved) {
+                savingRequest = null;
+                return saved && Object.keys(pendingAnswers).length ? flushPendingAnswers() : saved;
             });
-        savingAnswers[questionId] = saving;
-        return saving.then(function (saved) {
-            if (savingAnswers[questionId] === saving) delete savingAnswers[questionId];
-            if (saved && pendingAnswers[questionId] !== undefined) {
-                return savePendingAnswer(questionId);
-            }
-            return saved;
-        });
-    }
-
-    function flushPendingAnswers() {
-        return Promise.all(Object.keys(pendingAnswers).map(savePendingAnswer))
-            .then(function (results) {
-                if (!results.every(Boolean)) return false;
-                return Object.keys(pendingAnswers).length ? flushPendingAnswers() : true;
-            });
+        return savingRequest;
     }
 
     var restoredAnswers = {};
@@ -184,24 +196,64 @@
     pendingAnswers = restoredAnswers;
     persistPendingAnswers();
 
+    var questionNav = document.getElementById('questionNav');
+    var navToggle = document.getElementById('toggleQuestionNav');
+    var navItems = Array.from(questionNav.querySelectorAll('.exam-nav-item'));
+
+    // Perbarui hitungan dan warna nomor, lalu kembalikan nomor soal yang belum dijawab.
+    function updateProgress() {
+        var unanswered = [];
+        navItems.forEach(function (item, index) {
+            var answered = !!document.getElementById(item.dataset.target).querySelector('input:checked');
+            item.classList.toggle('is-answered', answered);
+            item.setAttribute('aria-label', 'Soal ' + (index + 1) + (answered ? ', sudah dijawab' : ', belum dijawab'));
+            if (!answered) unanswered.push(index + 1);
+        });
+        document.getElementById('answeredCount').textContent =
+            'Terjawab ' + (navItems.length - unanswered.length) + ' dari ' + navItems.length;
+        return unanswered;
+    }
+
+    function showQuestionNav(visible) {
+        questionNav.hidden = !visible;
+        navToggle.setAttribute('aria-expanded', String(visible));
+    }
+
+    // Bar timer menempel tepat di bawah bar atas portal, agar tidak tertutup saat digulir.
+    var statusBar = document.querySelector('.exam-status');
+    var topbar = document.querySelector('.db-topbar');
+    function topbarHeight() { return topbar ? topbar.offsetHeight : 0; }
+    function placeStatusBar() { statusBar.style.top = topbarHeight() + 'px'; }
+    window.addEventListener('resize', placeStatusBar);
+    placeStatusBar();
+
+    function goToQuestion(number) {
+        showQuestionNav(false);
+        var section = document.getElementById(navItems[number - 1].dataset.target);
+        section.style.scrollMarginTop = (topbarHeight() + statusBar.offsetHeight + 8) + 'px';
+        section.scrollIntoView({ block: 'start' });
+    }
+
+    navToggle.addEventListener('click', function () { showQuestionNav(questionNav.hidden); });
+    navItems.forEach(function (item, index) {
+        item.addEventListener('click', function () { goToQuestion(index + 1); });
+    });
+    updateProgress();
+
     form.querySelectorAll('input[type="radio"]').forEach(function (input) {
         input.addEventListener('change', function () {
+            updateProgress();
             pendingAnswers[input.dataset.questionId] = input.value;
             persistPendingAnswers();
-            savePendingAnswer(input.dataset.questionId);
+            flushPendingAnswers();
         });
     });
     document.querySelectorAll('form[action$="/resume"]').forEach(function (resumeForm) {
         resumeForm.addEventListener('submit', function () { navigationInProgress = true; });
     });
-    window.addEventListener('online', flushPendingAnswers);
-    setInterval(function () {
-        form.querySelectorAll('input[type="radio"]:checked').forEach(function (input) {
-            pendingAnswers[input.dataset.questionId] = input.value;
-        });
-        persistPendingAnswers();
-        flushPendingAnswers();
-    }, 20000);
+    // Coba ulang berkala; tidak mengirim apa pun bila semua jawaban sudah tersimpan.
+    setInterval(flushPendingAnswers, 20000);
+    if (attemptActive) flushPendingAnswers();
 
     form.addEventListener('submit', function (event) {
         if (submitting || submitPending) {
@@ -209,7 +261,16 @@
             return;
         }
         event.preventDefault();
-        if (!automaticSubmit && Date.now() < deadline && !window.confirm('Kirim jawaban dan akhiri ujian?')) return;
+        if (!automaticSubmit && Date.now() < deadline) {
+            var unanswered = updateProgress();
+            var message = unanswered.length
+                ? unanswered.length + ' soal belum dijawab (nomor ' + unanswered.slice(0, 10).join(', ') + (unanswered.length > 10 ? ', ...' : '') + '). Tetap kirim dan akhiri ujian?'
+                : 'Semua soal sudah dijawab. Kirim jawaban dan akhiri ujian?';
+            if (!window.confirm(message)) {
+                if (unanswered.length) goToQuestion(unanswered[0]);
+                return;
+            }
+        }
         if (automaticSubmit) {
             submitting = true;
             clearInterval(timerInterval);
@@ -232,8 +293,8 @@
         });
     });
 
-    function reportLeaving(retry) {
-        if (violationPending || submitting || navigationInProgress || (!document.hidden && !retry)) return;
+    function reportLeaving() {
+        if (violationPending || submitting || navigationInProgress) return;
         violationPending = true;
         fetch(violationUrl, {
             method: 'POST',
@@ -260,10 +321,59 @@
             status.textContent = 'Tidak dapat memverifikasi sesi. Tetap di halaman sampai koneksi pulih.';
         }).finally(function () { violationPending = false; });
     }
-    document.addEventListener('visibilitychange', reportLeaving);
+
+    // Meninggalkan halaman baru dihitung pelanggaran bila lebih lama dari toleransi ini,
+    // sehingga refresh atau notifikasi sekilas tidak ikut dihitung.
+    var awayGraceMs = 5000;
+    var awayStorageKey = pendingStorageKey + '-away';
+    var awaySince = null;
+    var awayTimer = null;
+
+    function setAwaySince(value) {
+        awaySince = value;
+        try {
+            if (value === null) localStorage.removeItem(awayStorageKey);
+            else localStorage.setItem(awayStorageKey, String(value));
+        } catch (error) {
+            // Tanpa penyimpanan lokal, pelacakan tetap berjalan selama halaman terbuka.
+        }
+    }
+
+    function handleReturn(returnedAt) {
+        clearTimeout(awayTimer);
+        if (awaySince === null) return;
+        var awayFor = returnedAt - awaySince;
+        setAwaySince(null);
+        if (awayFor >= awayGraceMs) reportLeaving();
+    }
+
+    document.addEventListener('visibilitychange', function () {
+        if (!attemptActive || submitting || navigationInProgress) return;
+        if (!document.hidden) {
+            handleReturn(Date.now());
+            return;
+        }
+        if (awaySince === null) setAwaySince(Date.now());
+        clearTimeout(awayTimer);
+        awayTimer = setTimeout(function () {
+            setAwaySince(null);
+            reportLeaving();
+        }, awayGraceMs);
+    });
+
+    // Halaman dimuat lagi setelah refresh atau ditutup: hitung sampai saat pemuatan dimulai,
+    // supaya server atau internet yang lambat tidak dianggap meninggalkan ujian.
+    try {
+        awaySince = Number(localStorage.getItem(awayStorageKey)) || null;
+    } catch (error) {
+        awaySince = null;
+    }
+    if (attemptActive) handleReturn(performance.timeOrigin);
+    else setAwaySince(null);
+
     window.addEventListener('online', function () {
         flushPendingAnswers();
-        if (unreportedDeparture) reportLeaving(true);
+        if (unreportedDeparture) reportLeaving();
     });
 })();
 </script>

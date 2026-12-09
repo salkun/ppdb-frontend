@@ -127,8 +127,8 @@ class ExamFlowTest extends TestCase
             ])->get('/exams');
 
             $response->assertOk();
-            $response->assertSee('Tes Umum');
             $response->assertSee('Tes Bahasa');
+            $response->assertDontSee('Tes Umum');
             $response->assertDontSee('Tes ICT');
 
             $this->withSession([
@@ -144,10 +144,10 @@ class ExamFlowTest extends TestCase
                 'api_token' => 'local_auth_' . $account->id,
                 'account_id' => $account->id,
                 'email' => $account->email,
-            ])->post(route('exams.start', $exams->firstWhere('type', 'general')))
+            ])->post(route('exams.start', $exams->firstWhere('type', 'language')))
                 ->assertRedirect(route('exams.index'));
             $this->assertDatabaseMissing('exam_attempts', [
-                'exam_id' => $exams->firstWhere('type', 'general')->id,
+                'exam_id' => $exams->firstWhere('type', 'language')->id,
                 'account_id' => $account->id,
             ]);
         } finally {
@@ -304,8 +304,7 @@ class ExamFlowTest extends TestCase
             $this->withSession($session)->get('/dashboard')->assertRedirect(route('exams.take', $exam));
 
             $this->withSession($session)->postJson(route('exams.answers', $exam), [
-                'question_id' => $question->id,
-                'answer' => 'B',
+                'answers' => [$question->id => 'B'],
             ])->assertOk()->assertJsonPath('saved', true);
 
             for ($violation = 1; $violation <= 4; $violation++) {
@@ -327,8 +326,8 @@ class ExamFlowTest extends TestCase
             $this->assertSame('B', $attempt->answers[(string) $question->id] ?? $attempt->answers[$question->id]);
             $this->assertSame(100.0, (float) $attempt->score);
 
-            $this->withSession($session)->get('/dashboard')
-                ->assertRedirect('/exams');
+            // Dihentikan sistem: tidak ada lagi yang bisa dikerjakan, portal terbuka.
+            $this->withSession($session)->get('/dashboard')->assertOk();
             $this->withSession($session)->get('/exams')->assertDontSee('Nilai:');
             $this->withSession(['admin_api_token' => 'admin-token', 'is_admin' => true])
                 ->get(route('admin.ppdb.exams'))
@@ -352,10 +351,418 @@ class ExamFlowTest extends TestCase
             $violationLog = $attempt->violation_log;
             $this->assertSame('reopened_by_admin', $violationLog[count($violationLog) - 1]['event']);
             $this->assertTrue($attempt->ends_at->isFuture());
+            // Dibuka kembali oleh admin: portal terkunci lagi.
+            $this->withSession($session)->get('/dashboard')->assertRedirect(route('exams.take', $exam));
         } finally {
             if ($exam) {
                 $exam->delete();
             }
+            $registration->delete();
+            $account->delete();
+        }
+    }
+
+    public function test_answers_are_saved_in_one_batch_and_an_invalid_batch_changes_nothing(): void
+    {
+        [$account, $registration] = $this->createEligibleStudent('reguler');
+        $exam = null;
+        try {
+            $exam = Exam::create([
+                'type' => 'general',
+                'title' => 'Tes Umum',
+                'duration_minutes' => 30,
+                'published' => true,
+                'starts_at' => now()->subMinute(),
+                'ends_at' => now()->addHour(),
+                'shuffle_questions' => false,
+                'shuffle_options' => false,
+            ]);
+            $ids = collect([1, 2])->map(fn ($position) => $exam->questions()->create([
+                'position' => $position,
+                'question' => "Soal {$position}?",
+                'options' => ['A' => 'Satu', 'B' => 'Dua', 'C' => 'Tiga', 'D' => 'Empat'],
+                'correct_option' => 'A',
+            ])->id);
+            $session = [
+                'api_token' => 'local_auth_' . $account->id,
+                'account_id' => $account->id,
+                'email' => $account->email,
+            ];
+            $this->withSession($session)->post(route('exams.start', $exam));
+
+            $this->withSession($session)->postJson(route('exams.answers', $exam), [
+                'answers' => [$ids[0] => 'A', $ids[1] => 'B'],
+            ])->assertOk();
+
+            $this->withSession($session)->postJson(route('exams.answers', $exam), [
+                'answers' => [$ids[0] => 'C', 999999 => 'A'],
+            ])->assertStatus(422);
+
+            $attempt = ExamAttempt::where('exam_id', $exam->id)->firstOrFail();
+            $this->assertSame([$ids[0] => 'A', $ids[1] => 'B'], $attempt->answers);
+
+            $this->withSession($session)->post(route('exams.submit', $exam));
+            $this->assertSame(50.0, (float) $attempt->refresh()->score);
+        } finally {
+            $exam?->delete();
+            $registration->delete();
+            $account->delete();
+        }
+    }
+
+    public function test_admin_view_closes_expired_attempts_and_fixing_a_key_rescores_them(): void
+    {
+        [$account, $registration] = $this->createEligibleStudent('reguler');
+        $exam = null;
+        try {
+            $exam = Exam::create([
+                'type' => 'general',
+                'title' => 'Tes Umum',
+                'duration_minutes' => 30,
+                'published' => true,
+            ]);
+            $question = $exam->questions()->create([
+                'position' => 1,
+                'question' => 'Dua tambah dua?',
+                'options' => ['A' => '3', 'B' => '4', 'C' => '5', 'D' => '6'],
+                'correct_option' => 'A',
+            ]);
+            $attempt = ExamAttempt::create([
+                'exam_id' => $exam->id,
+                'account_id' => $account->id,
+                'status' => 'suspended',
+                'started_at' => now()->subHour(),
+                'ends_at' => now()->subMinutes(30),
+                'question_order' => [$question->id],
+                'option_orders' => [],
+                'answers' => [$question->id => 'B'],
+            ]);
+            $admin = ['admin_api_token' => 'admin-token', 'is_admin' => true];
+
+            $this->withSession($admin)->get(route('admin.ppdb.exams'))->assertOk();
+
+            $attempt->refresh();
+            $this->assertSame('submitted', $attempt->status);
+            $this->assertSame(0.0, (float) $attempt->score);
+            $this->assertSame($attempt->ends_at->timestamp, $attempt->completed_at->timestamp);
+
+            $this->withSession($admin)
+                ->put(route('admin.ppdb.exams.answer-keys', $exam), ['keys' => [$question->id => 'B']])
+                ->assertRedirect('/admin/ppdb/exams')
+                ->assertSessionHas('success');
+
+            $this->assertSame('B', $question->refresh()->correct_option);
+            $this->assertSame(100.0, (float) $attempt->refresh()->score);
+        } finally {
+            $exam?->delete();
+            $registration->delete();
+            $account->delete();
+        }
+    }
+
+    public function test_portal_is_locked_only_by_the_exam_of_the_chosen_class(): void
+    {
+        [$account, $registration] = $this->createEligibleStudent('bahasa');
+        $exams = collect();
+        try {
+            foreach (['general', 'language'] as $type) {
+                $exam = Exam::create([
+                    'type' => $type,
+                    'title' => $type,
+                    'duration_minutes' => 30,
+                    'published' => true,
+                    'starts_at' => now()->subMinute(),
+                    'ends_at' => now()->addHour(),
+                ]);
+                $exam->questions()->create([
+                    'position' => 1,
+                    'question' => 'Contoh?',
+                    'options' => ['A' => 'Satu', 'B' => 'Dua', 'C' => 'Tiga', 'D' => 'Empat'],
+                    'correct_option' => 'A',
+                ]);
+                $exams->push($exam);
+            }
+            $session = [
+                'api_token' => 'local_auth_' . $account->id,
+                'account_id' => $account->id,
+                'email' => $account->email,
+            ];
+
+            $this->withSession($session)->get('/dashboard')->assertRedirect('/exams');
+
+            // Paket Bahasa belum dibuka: paket lain yang terbuka tidak mengunci siswa Bahasa.
+            $exams[1]->update(['starts_at' => now()->addDay(), 'ends_at' => now()->addDays(2)]);
+            $this->withSession($session)->get('/dashboard')->assertOk();
+        } finally {
+            $exams->each->delete();
+            $registration->delete();
+            $account->delete();
+        }
+    }
+
+    public function test_word_import_keeps_images_formulas_and_formatting_and_rejects_the_rest(): void
+    {
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $text = fn (string $value, string $properties = '') => "<w:r>{$properties}<w:t>{$value}</w:t></w:r>";
+        $cell = fn (string ...$paragraphs) => '<w:tc>' . implode('', array_map(fn ($p) => "<w:p>{$p}</w:p>", $paragraphs)) . '</w:tc>';
+        $fraction = '<m:oMath><m:f><m:num><m:r><m:t>1</m:t></m:r></m:num><m:den><m:r><m:t>2</m:t></m:r></m:den></m:f></m:oMath>';
+        $picture = '<w:r><w:drawing><a:blip r:embed="rId5"/></w:drawing></w:r>';
+
+        $build = function (string $questionCell) use ($png, $text, $cell, $fraction) {
+            $header = implode('', array_map(fn ($v) => $cell($text($v)), ['Nomor', 'Pertanyaan', 'A', 'B', 'C', 'D', 'Kunci']));
+            $row = $cell($text('1')) . $questionCell . $cell($fraction)
+                . $cell($text('x') . $text('2', '<w:rPr><w:vertAlign w:val="superscript"/></w:rPr>'))
+                . $cell($text('a &lt; b')) . $cell($text('&lt;script&gt;', '<w:rPr><w:b/></w:rPr>')) . $cell($text('A'));
+            $path = tempnam(sys_get_temp_dir(), 'ppdb-exam-rich-');
+            $zip = new ZipArchive();
+            $zip->open($path, ZipArchive::OVERWRITE);
+            $zip->addFromString('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+                . 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" '
+                . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+                . 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+                . "<w:body><w:tbl><w:tr>{$header}</w:tr><w:tr>{$row}</w:tr></w:tbl></w:body></w:document>");
+            $zip->addFromString('word/_rels/document.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId5" Type="image" Target="media/image1.png"/></Relationships>');
+            $zip->addFromString('word/media/image1.png', $png);
+            $zip->close();
+
+            return $path;
+        };
+
+        $valid = $build($cell($text('Perhatikan gambar.'), $picture));
+        $invalid = $build($cell('<w:r><w:object/></w:r>'));
+        try {
+            $reader = app(\App\Services\DocxQuestionReader::class);
+            $question = $reader->read($valid)[0];
+
+            $this->assertStringContainsString('Perhatikan gambar.<br><img src="data:image/png;base64,', $question['question']);
+            $this->assertStringContainsString('<mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac>', $question['options']['A']);
+            $this->assertSame('<!--rich-->x<sup>2</sup>', $question['options']['B']);
+            // Teks biasa tetap teks biasa dan di-escape saat ditampilkan.
+            $this->assertSame('a < b', $question['options']['C']);
+            $this->assertSame('a &lt; b', \App\Support\ExamContent::html($question['options']['C']));
+            $this->assertSame('<b>&lt;script&gt;</b>', \App\Support\ExamContent::html($question['options']['D']));
+
+            $this->expectExceptionMessage('Baris 2: rumus Equation 3.0/MathType');
+            $reader->read($invalid);
+        } finally {
+            File::delete([$valid, $invalid]);
+        }
+    }
+
+    public function test_scores_are_split_per_subject_and_readiness_is_reported_separately(): void
+    {
+        [$account, $registration] = $this->createEligibleStudent('ict');
+        $exam = null;
+        $docx = [];
+        $exportPath = null;
+        try {
+            $header = ['Nomor', 'Mapel', 'Pertanyaan', 'A', 'B', 'C', 'D', 'Kunci'];
+            $scale = ['SS', 'S', 'TS', 'STS'];
+            $docx[] = $valid = $this->makeDocx([
+                $header,
+                ['1', 'Matematika', 'Dua tambah dua?', '3', '4', '5', '6', 'B'],
+                ['2', 'Matematika', 'Satu tambah satu?', '2', '3', '4', '5', 'A'],
+                ['3', 'PAI', 'Rukun Islam ada?', '4', '5', '6', '7', 'B'],
+                ['4', 'kesiapan:  Kemandirian', 'Saya mandiri.', ...$scale, '+'],
+                ['5', 'Kesiapan: Kemandirian', 'Saya selalu menunggu.', ...$scale, '–'],
+            ]);
+            $docx[] = $wrongScale = $this->makeDocx([$header, ['1', 'Kesiapan: Kemandirian', 'Saya.', 'STS', 'TS', 'S', 'SS', '+']]);
+
+            $questions = app(\App\Services\DocxQuestionReader::class)->read($valid);
+            $this->assertSame('Kesiapan: Kemandirian', $questions[3]['subject']);
+            $this->assertSame('-', $questions[4]['correct_option']);
+            try {
+                app(\App\Services\DocxQuestionReader::class)->read($wrongScale);
+                $this->fail('Urutan skala yang salah harus ditolak.');
+            } catch (\RuntimeException $exception) {
+                $this->assertStringContainsString('SS, S, TS, STS', $exception->getMessage());
+            }
+
+            $exam = Exam::create([
+                'type' => 'general',
+                'title' => 'Tes Umum',
+                'duration_minutes' => 30,
+                'published' => true,
+                'starts_at' => now()->subMinute(),
+                'ends_at' => now()->addHour(),
+                'shuffle_questions' => true,
+                'shuffle_options' => true,
+                'results_released' => true,
+            ]);
+            foreach ($questions as $index => $question) {
+                $exam->questions()->create($question + ['position' => $index + 1]);
+            }
+            $ids = $exam->questions()->pluck('id')->all();
+            $session = [
+                'api_token' => 'local_auth_' . $account->id,
+                'account_id' => $account->id,
+                'email' => $account->email,
+            ];
+            $admin = ['admin_api_token' => 'admin-token', 'is_admin' => true];
+            $this->withSession($session)->post(route('exams.start', $exam));
+
+            $attempt = ExamAttempt::where('exam_id', $exam->id)->firstOrFail();
+            // Kesiapan di akhir dan tidak diacak; mapel tetap berkelompok.
+            $this->assertSame([$ids[3], $ids[4]], array_slice($attempt->question_order, 3));
+            $this->assertEqualsCanonicalizing([$ids[0], $ids[1]], array_slice($attempt->question_order, 0, 2));
+            $this->assertSame(['A', 'B', 'C', 'D'], $attempt->option_orders[$ids[3]]);
+
+            $this->withSession($session)->get(route('exams.take', $exam))
+                ->assertOk()
+                ->assertSee('Matematika')
+                ->assertSee('SS (Sangat Sesuai)')
+                ->assertDontSee('Kemandirian');
+
+            // Benar 1 dari 2 Matematika, 1 dari 1 PAI; SS positif = 4, STS negatif = 4.
+            $this->withSession($session)->postJson(route('exams.answers', $exam), [
+                'answers' => [$ids[0] => 'B', $ids[1] => 'D', $ids[2] => 'B', $ids[3] => 'A', $ids[4] => 'D'],
+            ])->assertOk();
+            $this->withSession($session)->post(route('exams.submit', $exam));
+
+            $attempt->refresh();
+            $this->assertSame(66.67, (float) $attempt->score);
+            $summary = app(\App\Services\ExamScoring::class)->summarize($exam->questions()->get(), $attempt);
+            $this->assertSame(50.0, $summary['subjects']['Matematika']['score']);
+            $this->assertSame(100.0, $summary['subjects']['PAI']['score']);
+            $this->assertSame(8, $summary['readiness']['total']);
+            $this->assertSame('Kesiapan tampak kuat', $summary['readiness']['category']);
+            $this->assertNotEmpty($summary['readiness']['aspects']['Kemandirian']['narrative']);
+
+            $this->withSession($session)->get('/exams')->assertSee('Matematika')->assertDontSee('Kesiapan tampak kuat');
+            $this->withSession($admin)->get(route('admin.ppdb.exams'))->assertOk()->assertSee('Kesiapan tampak kuat');
+
+            $exportPath = app(ExamResultExportService::class)->generateXlsx($exam);
+            $zip = new ZipArchive();
+            $zip->open($exportPath);
+            $worksheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+            $zip->close();
+            foreach (['Nilai Matematika', 'Nilai PAI', '50.00', 'Kemandirian: Skor', 'Kesiapan tampak kuat'] as $expected) {
+                $this->assertStringContainsString($expected, $worksheet);
+            }
+
+            // Kunci skala hanya +/-, dan membalik sifat pernyataan mengubah profil.
+            $this->withSession($admin)->put(route('admin.ppdb.exams.answer-keys', $exam), ['keys' => [$ids[3] => 'A']])->assertStatus(422);
+            $this->withSession($admin)->put(route('admin.ppdb.exams.answer-keys', $exam), ['keys' => [$ids[3] => '-']])->assertSessionHas('success');
+            $summary = app(\App\Services\ExamScoring::class)->summarize($exam->questions()->get(), $attempt->refresh());
+            $this->assertSame(5, $summary['readiness']['total']);
+
+            // Belum lengkap: hasil keseluruhan tidak boleh muncul.
+            $attempt->update(['answers' => [$ids[3] => 'A']]);
+            $summary = app(\App\Services\ExamScoring::class)->summarize($exam->questions()->get(), $attempt);
+            $this->assertNull($summary['readiness']['total']);
+            $this->assertNull($summary['readiness']['category']);
+        } finally {
+            if ($exportPath) {
+                File::delete($exportPath);
+            }
+            File::delete($docx);
+            $exam?->delete();
+            $registration->delete();
+            $account->delete();
+        }
+    }
+
+    public function test_admin_can_edit_and_delete_questions_and_scores_follow(): void
+    {
+        [$account, $registration] = $this->createEligibleStudent('reguler');
+        $exam = null;
+        try {
+            $exam = Exam::create(['type' => 'general', 'title' => 'Tes Umum', 'duration_minutes' => 30, 'published' => true]);
+            $options = ['A' => 'Satu', 'B' => 'Dua', 'C' => 'Tiga', 'D' => 'Empat'];
+            $rich = '<!--rich--><img src="data:image/png;base64,AAAA">';
+            $first = $exam->questions()->create(['position' => 1, 'subject' => 'Matematika', 'question' => $rich, 'options' => $options, 'correct_option' => 'A']);
+            $second = $exam->questions()->create(['position' => 2, 'subject' => 'PAI', 'question' => '<!--rich-->Baris satu<br>a &lt; b', 'options' => $options, 'correct_option' => 'A']);
+            $third = $exam->questions()->create(['position' => 3, 'subject' => 'PAI', 'question' => 'Soal tiga', 'options' => $options, 'correct_option' => 'A']);
+            $attempt = ExamAttempt::create([
+                'exam_id' => $exam->id,
+                'account_id' => $account->id,
+                'status' => 'in_progress',
+                'started_at' => now(),
+                'ends_at' => now()->addHour(),
+                'question_order' => [$first->id, $second->id, $third->id],
+                'option_orders' => [],
+                'answers' => [$first->id => 'B', $second->id => 'A', $third->id => 'C'],
+            ]);
+            $admin = ['admin_api_token' => 'admin-token', 'is_admin' => true];
+
+            $this->withSession($admin)->get(route('admin.ppdb.exams.questions', $exam))
+                ->assertOk()
+                ->assertSee('Soal tiga')
+                ->assertSee("Baris satu\na &lt; b", false);
+
+            // Masih ada yang mengerjakan: tidak boleh menghapus.
+            $this->withSession($admin)->delete(route('admin.ppdb.exams.questions.destroy', [$exam, $third]))
+                ->assertSessionHas('error');
+            $this->assertSame(3, $exam->questions()->count());
+            $attempt->update(['status' => 'submitted', 'score' => 33.33]);
+
+            // Gambar tetap bila kolomnya kosong; kunci baru menghitung ulang nilai.
+            $this->withSession($admin)->put(route('admin.ppdb.exams.questions.update', [$exam, $first]), [
+                'subject' => 'matematika', 'question' => '', 'options' => $options, 'correct_option' => 'B',
+            ])->assertSessionHas('success');
+            $this->assertSame($rich, $first->refresh()->question);
+            $this->assertSame('B', $first->correct_option);
+            $this->assertSame(66.67, (float) $attempt->refresh()->score);
+
+            $this->withSession($admin)->put(route('admin.ppdb.exams.questions.update', [$exam, $second]), [
+                'subject' => 'PAI', 'question' => "Baru\r\n<b>aman</b>", 'options' => ['A' => 'Ya'] + $options, 'correct_option' => 'A',
+            ])->assertSessionHas('success');
+            $this->assertSame('<!--rich-->Baru<br>&lt;b&gt;aman&lt;/b&gt;', $second->refresh()->question);
+            $this->assertSame('Ya', $second->options['A']);
+
+            foreach ([
+                ['question' => 'X', 'options' => ['A' => ''] + $options, 'correct_option' => 'A', 'subject' => 'PAI'],
+                ['question' => 'X', 'options' => $options, 'correct_option' => '+', 'subject' => 'PAI'],
+                ['question' => 'X', 'options' => $options, 'correct_option' => 'A', 'subject' => 'Kesiapan: Emosi'],
+            ] as $invalid) {
+                $this->withSession($admin)->put(route('admin.ppdb.exams.questions.update', [$exam, $third]), $invalid)
+                    ->assertSessionHas('error');
+            }
+            $this->assertSame('Soal tiga', $third->refresh()->question);
+
+            $this->withSession($admin)->delete(route('admin.ppdb.exams.questions.destroy', [$exam, $first]))
+                ->assertSessionHas('success');
+            $this->assertSame([1, 2], $exam->questions()->pluck('position')->all());
+            // Tersisa: soal dua benar, soal tiga salah.
+            $this->assertSame(50.0, (float) $attempt->refresh()->score);
+        } finally {
+            $exam?->delete();
+            $registration->delete();
+            $account->delete();
+        }
+    }
+
+    public function test_admin_can_delete_a_finished_attempt_to_unlock_the_question_bank(): void
+    {
+        [$account, $registration] = $this->createEligibleStudent('bahasa');
+        $exam = null;
+        try {
+            $exam = Exam::create(['type' => 'language', 'title' => 'Tes Bahasa', 'duration_minutes' => 30, 'published' => true]);
+            $attempt = ExamAttempt::create([
+                'exam_id' => $exam->id,
+                'account_id' => $account->id,
+                'status' => 'in_progress',
+                'started_at' => now(),
+                'ends_at' => now()->addHour(),
+                'question_order' => [],
+                'option_orders' => [],
+                'answers' => [],
+            ]);
+            $admin = ['admin_api_token' => 'admin-token', 'is_admin' => true];
+            $url = route('admin.ppdb.exams.attempts.destroy', $attempt);
+
+            $this->withSession($admin)->delete($url)->assertSessionHas('error');
+            $this->assertNotNull($attempt->fresh());
+            $this->withSession($admin)->get(route('admin.ppdb.exams'))->assertOk()
+                ->assertSee('Bank soal terkunci')->assertDontSee('Hapus Data');
+
+            $attempt->update(['status' => 'submitted']);
+            $this->withSession($admin)->get(route('admin.ppdb.exams'))->assertOk()->assertSee('Hapus Data');
+            $this->withSession($admin)->delete($url)->assertSessionHas('success');
+            $this->assertNull($attempt->fresh());
+            $this->assertSame(0, $exam->attempts()->count());
+        } finally {
+            $exam?->delete();
             $registration->delete();
             $account->delete();
         }

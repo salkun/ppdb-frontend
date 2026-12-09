@@ -362,7 +362,7 @@
         {{-- Logo --}}
         <div class="cd-logo-wrap">
             <div class="cd-logo">
-                <img src="{{ asset('logo/logo.png') }}" alt="Logo SMPS2 Al-Muhajirin">
+                <img src="{{ asset('logo/logo-5.png') }}" alt="Logo SMPS2 Al-Muhajirin">
             </div>
         </div>
 

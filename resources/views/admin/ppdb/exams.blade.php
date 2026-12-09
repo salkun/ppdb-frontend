@@ -136,6 +136,9 @@
         .exam-card-head, .exam-card-body { padding: 17px; }
         .exam-hero { border-radius: 16px; }
     }
+    .exam-content { min-width: 0; overflow-x: auto; overflow-y: hidden; padding-block: .35em; }
+    .exam-content img { max-width: min(100%, 280px); height: auto; vertical-align: middle; }
+    .exam-content math { font-size: 1.15em; math-style: normal; }
 </style>
 @endpush
 
@@ -222,7 +225,7 @@
         <span class="material-symbols-outlined text-primary">info</span>
         <div class="small">
             <strong>Format soal Word (.docx)</strong>
-            <div class="mt-1">Gunakan tabel dengan kolom Nomor, Pertanyaan, A, B, C, D, dan Kunci. Soal akan ditinjau sebelum diimpor; bank soal yang sudah memiliki peserta tidak dapat diganti.</div>
+            <div class="mt-1">Gunakan tabel dengan kolom Nomor, Mapel, Pertanyaan, A, B, C, D, dan Kunci. Nilai dihitung per nama Mapel. Untuk skala kesiapan, Mapel diawali "Kesiapan: ", pilihan SS, S, TS, STS, dan kunci + atau -. Reguler, ICT, dan Tahfidz mengerjakan paket pertama; kelas Bahasa hanya mengerjakan paket Bahasa. Soal akan ditinjau sebelum diimpor; bank soal yang sudah memiliki peserta tidak dapat diganti. Gambar (PNG/JPG/GIF, maks. 1 MB per gambar) dan rumus dari Insert &gt; Equation boleh dipakai; periksa tampilannya di pratinjau.</div>
         </div>
     </div>
 
@@ -340,7 +343,7 @@
                         @if($exam->attempts->isNotEmpty())
                             <div class="alert alert-warning border-0 rounded-3 d-flex align-items-start gap-2 mb-0">
                                 <span class="material-symbols-outlined">lock</span>
-                                <div class="small"><strong>Bank soal terkunci.</strong> Soal tidak dapat diganti setelah peserta mulai ujian.</div>
+                                <div class="small"><strong>Bank soal terkunci.</strong> Soal tidak dapat diganti setelah peserta mulai ujian, tetapi masih bisa diedit atau diperbaiki kuncinya. Untuk mengunggah ulang (misalnya setelah uji coba), hapus dulu semua data peserta di tabel hasil di bawah.</div>
                             </div>
                         @else
                             <form method="POST" action="{{ route('admin.ppdb.exams.preview', $exam) }}" enctype="multipart/form-data" class="exam-import-panel">
@@ -372,13 +375,14 @@
                                 </div>
                                 <div class="table-responsive exam-results mb-3" style="max-height:360px;">
                                     <table class="table table-sm table-hover align-middle mb-0">
-                                        <thead class="sticky-top"><tr><th class="ps-3">No.</th><th>Pertanyaan</th><th>Pilihan jawaban</th><th>Kunci</th></tr></thead>
+                                        <thead class="sticky-top"><tr><th class="ps-3">No.</th><th>Mapel</th><th>Pertanyaan</th><th>Pilihan jawaban</th><th>Kunci</th></tr></thead>
                                         <tbody>
                                         @foreach($preview['questions'] as $index => $question)
                                             <tr>
                                                 <td class="ps-3 text-muted">{{ $index + 1 }}</td>
-                                                <td>{{ $question['question'] }}</td>
-                                                <td>@foreach($question['options'] as $key => $option)<div><strong>{{ $key }}.</strong> {{ $option }}</div>@endforeach</td>
+                                                <td>{{ $question['subject'] ?? '—' }}</td>
+                                                <td class="exam-content">{!! \App\Support\ExamContent::html($question['question']) !!}</td>
+                                                <td class="exam-content">@foreach($question['options'] as $key => $option)<div><strong>{{ $key }}.</strong> {!! \App\Support\ExamContent::html($option) !!}</div>@endforeach</td>
                                                 <td><span class="badge bg-success-subtle text-success">{{ $question['correct_option'] }}</span></td>
                                             </tr>
                                         @endforeach
@@ -396,6 +400,45 @@
                             </div>
                         @endif
 
+                        @if($exam->questions_count > 0)
+                            <a class="btn btn-outline-primary fw-semibold d-inline-flex align-items-center gap-2 mt-3" href="{{ route('admin.ppdb.exams.questions', $exam) }}">
+                                <span class="material-symbols-outlined" style="font-size:19px;">edit_note</span>
+                                Edit &amp; Hapus Soal ({{ $exam->questions_count }})
+                            </a>
+                            <details class="mt-3 border rounded-3 p-3">
+                                <summary class="small text-primary fw-semibold" style="cursor:pointer;">Perbaiki kunci jawaban</summary>
+                                <p class="small text-muted mt-2">Huruf dan urutan di sini mengikuti dokumen Word, bukan urutan acak yang dilihat siswa. Nilai peserta yang sudah selesai dihitung ulang saat disimpan.</p>
+                                <form method="POST" action="{{ route('admin.ppdb.exams.answer-keys', $exam) }}" onsubmit="return confirm('Simpan kunci dan hitung ulang nilai? Nilai yang sudah dirilis ikut berubah.');">
+                                    @csrf
+                                    @method('PUT')
+                                    <div class="overflow-auto" style="max-height:360px;">
+                                        @foreach($exam->questions as $question)
+                                            <fieldset class="border-bottom py-2 small">
+                                                @if($question->subject)<div class="text-muted">{{ $question->subject }}</div>@endif
+                                                <div class="exam-content fw-semibold mb-1">{{ $question->position }}. {!! \App\Support\ExamContent::html($question->question) !!}</div>
+                                                @if($question->isScale())
+                                                    @foreach(['+' => 'Pernyataan positif (SS = 4)', '-' => 'Pernyataan negatif (SS = 1, skor dibalik)'] as $polarity => $polarityLabel)
+                                                        <label class="d-flex align-items-start gap-2 py-1">
+                                                            <input type="radio" name="keys[{{ $question->id }}]" value="{{ $polarity }}" @checked($question->correct_option === $polarity)>
+                                                            <span>{{ $polarityLabel }}</span>
+                                                        </label>
+                                                    @endforeach
+                                                @else
+                                                @foreach($question->options as $optionKey => $optionText)
+                                                    <label class="d-flex align-items-start gap-2 py-1">
+                                                        <input type="radio" name="keys[{{ $question->id }}]" value="{{ $optionKey }}" @checked($question->correct_option === $optionKey)>
+                                                        <span class="exam-content"><strong>{{ $optionKey }}.</strong> {!! \App\Support\ExamContent::html($optionText) !!}</span>
+                                                    </label>
+                                                @endforeach
+                                                @endif
+                                            </fieldset>
+                                        @endforeach
+                                    </div>
+                                    <button class="btn btn-primary btn-sm fw-semibold mt-3" type="submit">Simpan Kunci &amp; Hitung Ulang Nilai</button>
+                                </form>
+                            </details>
+                        @endif
+
                         @if($exam->attempts->isNotEmpty())
                             <hr class="my-4" style="border-color:var(--exam-line);opacity:1;">
                             <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-3">
@@ -411,7 +454,7 @@
                             <div class="table-responsive exam-results">
                                 <table class="table table-hover align-middle mb-0">
                                     <thead>
-                                        <tr><th class="ps-3">Peserta</th><th>Status</th><th class="text-center">Pelanggaran</th><th class="text-end">Nilai</th><th class="text-end pe-3">Tinjauan</th></tr>
+                                        <tr><th class="ps-3">Peserta</th><th>Status</th><th class="text-center">Pelanggaran</th><th class="text-end">Nilai</th><th>Per mapel &amp; kesiapan</th><th class="text-end pe-3">Tinjauan</th></tr>
                                     </thead>
                                     <tbody>
                                     @foreach($exam->attempts as $attempt)
@@ -429,9 +472,26 @@
                                                         <button class="btn btn-sm btn-outline-warning" type="submit">Buka Kembali</button>
                                                     </form>
                                                 @endif
+                                                @if(!in_array($attempt->status, ['in_progress', 'suspended'], true))
+                                                    <form method="POST" action="{{ route('admin.ppdb.exams.attempts.destroy', $attempt) }}" class="mt-2" data-name="{{ $attempt->account?->full_name ?? 'peserta ini' }}" onsubmit="return confirm('Hapus data ujian ' + this.dataset.name + '? Jawaban dan nilainya hilang permanen, dan peserta bisa mengikuti ujian ini lagi dari awal.');">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button class="btn btn-sm btn-outline-danger text-nowrap" type="submit">Hapus Data</button>
+                                                    </form>
+                                                @endif
                                             </td>
                                             <td class="text-center">{{ $attempt->violations }}</td>
                                             <td class="text-end fw-bold">{{ $attempt->score === null ? '—' : number_format((float)$attempt->score, 2) }}</td>
+                                            <td class="small">
+                                                @php($summary = $summaries[$attempt->id] ?? null)
+                                                @foreach($summary['subjects'] ?? [] as $subject => $result)
+                                                    <div class="text-nowrap">{{ $subject }}: <strong>{{ number_format($result['score'], 0) }}</strong> <span class="text-muted">({{ $result['correct'] }}/{{ $result['total'] }})</span></div>
+                                                @endforeach
+                                                @if($readiness = $summary['readiness'] ?? null)
+                                                    <div class="mt-1">Kesiapan: <strong>{{ $readiness['category'] ?? 'belum lengkap (' . $readiness['answered'] . '/' . $readiness['items'] . ')' }}</strong></div>
+                                                @endif
+                                                @if(empty($summary['subjects']) && empty($summary['readiness']))<span class="text-muted">—</span>@endif
+                                            </td>
                                             <td class="text-end pe-3">
                                                 <details class="d-inline-block text-start">
                                                     <summary class="small text-primary fw-semibold" style="cursor:pointer;">Lihat jawaban</summary>
@@ -443,14 +503,14 @@
                                                                     @php($studentAnswer = $attempt->answers[$questionId] ?? null)
                                                                     @php($displayedOptionOrder = $attempt->option_orders[$questionId] ?? array_keys($answeredQuestion->options))
                                                                     <li class="mb-3">
-                                                                        <div class="fw-semibold mb-1">{{ $answeredQuestion->question }}</div>
+                                                                        <div class="exam-content fw-semibold mb-1">{!! \App\Support\ExamContent::withoutImages($answeredQuestion->question) !!}</div>
                                                                         <ul class="list-unstyled mb-1">
                                                                             @foreach($displayedOptionOrder as $optionIndex => $optionKey)
                                                                                 <li>
                                                                                     <span class="text-muted">{{ chr(65 + $optionIndex) }}.</span>
-                                                                                    {{ $answeredQuestion->options[$optionKey] ?? '' }}
+                                                                                    {!! \App\Support\ExamContent::withoutImages($answeredQuestion->options[$optionKey] ?? '') !!}
                                                                                     @if($studentAnswer === $optionKey)<span class="badge bg-primary-subtle text-primary ms-1">Jawaban peserta</span>@endif
-                                                                                    @if($answeredQuestion->correct_option === $optionKey)<span class="badge bg-success-subtle text-success ms-1">Kunci</span>@endif
+                                                                                    @if(!$answeredQuestion->isScale() && $answeredQuestion->correct_option === $optionKey)<span class="badge bg-success-subtle text-success ms-1">Kunci</span>@endif
                                                                                 </li>
                                                                             @endforeach
                                                                         </ul>
@@ -463,6 +523,34 @@
                                                 </details>
                                             </td>
                                         </tr>
+                                        @if($readiness = $summaries[$attempt->id]['readiness'] ?? null)
+                                            <tr>
+                                                <td colspan="6" class="ps-3 pe-3 small">
+                                                    <details>
+                                                        <summary class="text-primary fw-semibold" style="cursor:pointer;">Profil kesiapan {{ $attempt->account?->full_name }}</summary>
+                                                        <div class="exam-answer-review mt-2" style="white-space:normal;">
+                                                            @if($readiness['complete'])
+                                                                <div class="fw-semibold">Skor total {{ $readiness['total'] }}/{{ $readiness['max'] }}, rata-rata {{ number_format($readiness['average'], 2) }}</div>
+                                                                <p class="mb-2">{{ $readiness['narrative'] }}</p>
+                                                            @else
+                                                                <p class="mb-2">Pengisian belum selesai, sehingga hasil keseluruhan tidak ditampilkan.</p>
+                                                            @endif
+                                                            @foreach($readiness['aspects'] as $aspect => $result)
+                                                                <div class="border-top pt-2 mt-2">
+                                                                    <strong>{{ $aspect }}</strong>:
+                                                                    @if($result['category'])
+                                                                        {{ $result['score'] }}/{{ $result['max'] }}, {{ $result['category'] }}
+                                                                    @else
+                                                                        belum lengkap ({{ $result['answered'] }}/{{ $result['items'] }})
+                                                                    @endif
+                                                                    @if($result['narrative'])<div class="text-muted">{{ $result['narrative'] }}</div>@endif
+                                                                </div>
+                                                            @endforeach
+                                                        </div>
+                                                    </details>
+                                                </td>
+                                            </tr>
+                                        @endif
                                     @endforeach
                                     </tbody>
                                 </table>

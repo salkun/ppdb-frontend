@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\InteractsWithFastApi;
 use App\Models\PpdbAccount;
 use App\Models\PpdbRegistration;
-use App\Models\SyncLog;
 use App\Models\User;
-use App\Services\ApiSyncService;
 use App\Services\PpdbExportService;
 use App\Services\PpdbImportService;
 use App\Support\AnnouncementSetting;
@@ -19,8 +16,6 @@ use Illuminate\Support\Str;
 
 class AdminPpdbController extends Controller
 {
-    use InteractsWithFastApi;
-
     /**
      * Show Admin Login Page.
      */
@@ -34,7 +29,7 @@ class AdminPpdbController extends Controller
     }
 
     /**
-     * Process Admin Login via FastAPI master auth.
+     * Login admin dari tabel users lokal.
      */
     public function login(Request $request)
     {
@@ -46,46 +41,7 @@ class AdminPpdbController extends Controller
             'password.required' => 'Password wajib diisi.',
         ]);
 
-        // 1. Coba autentikasi via FastAPI Backend jika online
-        try {
-            $response = $this->httpClient()
-                ->asForm()
-                ->post($this->backendUrl() . '/api/auth/login', [
-                    'username' => $request->username,
-                    'password' => $request->password,
-                ]);
-
-            if ($response->successful()) {
-                $tokenData = $response->json();
-                $token = $tokenData['access_token'] ?? null;
-
-                if ($token) {
-                    $profileRes = $this->httpClient()
-                        ->withToken($token)
-                        ->get($this->backendUrl() . '/api/profile/me');
-
-                    if ($profileRes->successful()) {
-                        $profile = $profileRes->json();
-                        $role = strtolower($profile['role'] ?? $profile['base_role'] ?? '');
-
-                        if ($role === 'admin' || !empty(array_intersect(['admin', 'administrator', 'staff'], (array)($profile['roles'] ?? [])))) {
-                            session([
-                                'admin_api_token' => $token,
-                                'admin_user' => $profile,
-                                'is_admin' => true,
-                            ]);
-
-                            return redirect()->route('admin.ppdb.index')->with('success', 'Selamat datang di Panel Admin PPDB, ' . ($profile['username'] ?? 'Admin') . '!');
-                        }
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            // Backend API offline / network error, lanjutkan ke pengecekan admin lokal
-            Log::info('Admin Login Remote API Note: ' . $e->getMessage());
-        }
-
-        // 2. Fallback: Autentikasi Admin Lokal MySQL (tabel users)
+        // Autentikasi admin lokal (tabel users)
         $localAdmin = User::where('name', $request->username)
             ->orWhere('email', $request->username)
             ->first();
@@ -150,26 +106,11 @@ class AdminPpdbController extends Controller
     }
 
     /**
-     * Helper: Ambil seluruh data pendaftaran dari API jika ada mock/online, atau dari MySQL lokal (Source of Truth).
+     * Helper: Ambil seluruh data pendaftaran dari database lokal.
      */
-    protected function fetchRegistrations(array $queryParams = []): array
+    protected function fetchRegistrations(): array
     {
-        // 1. Cek apakah ada remote API / test mock yang merespons
-        if (session()->has('admin_api_token')) {
-            try {
-                $response = $this->httpWithAdminToken()->get($this->backendUrl() . '/api/ppdb/registrations', $queryParams);
-                if ($response->successful()) {
-                    $remoteRegs = $response->json();
-                    if (is_array($remoteRegs) && !empty($remoteRegs)) {
-                        return $remoteRegs;
-                    }
-                }
-            } catch (\Throwable $e) {
-                // Silently fallback to local
-            }
-        }
-
-        // 2. Sumber Kebenaran Lokal (MySQL)
+        // Sumber data: database lokal
         $regs = PpdbRegistration::with('account')
             ->latest('created_at')
             ->get();
@@ -200,9 +141,6 @@ class AdminPpdbController extends Controller
             'form_data' => $formData,
             'student_id' => $reg->student_id,
             'remote_id' => $reg->remote_id,
-            'sync_status' => $reg->sync_status ?? 'pending',
-            'sync_message' => $reg->sync_message,
-            'last_synced_at' => $reg->last_synced_at ? $reg->last_synced_at->toIso8601String() : null,
             'created_at' => $reg->created_at ? $reg->created_at->toIso8601String() : now()->toIso8601String(),
             'updated_at' => $reg->updated_at ? $reg->updated_at->toIso8601String() : now()->toIso8601String(),
             'account' => $account ? [
@@ -213,8 +151,6 @@ class AdminPpdbController extends Controller
                 'phone' => $account->phone,
                 'is_active' => $account->is_active,
                 'remote_id' => $account->remote_id,
-                'sync_status' => $account->sync_status ?? 'pending',
-                'sync_message' => $account->sync_message,
                 'created_at' => $account->created_at ? $account->created_at->toIso8601String() : now()->toIso8601String(),
             ] : [
                 'id' => null,
@@ -224,8 +160,6 @@ class AdminPpdbController extends Controller
                 'phone' => null,
                 'is_active' => true,
                 'remote_id' => null,
-                'sync_status' => 'pending',
-                'sync_message' => null,
                 'created_at' => now()->toIso8601String(),
             ],
         ];
@@ -284,14 +218,6 @@ class AdminPpdbController extends Controller
                         : 400000.0;
                     return $acc + $amt;
                 }, 0),
-            ];
-
-            // Statistik Sync Status
-            $syncStats = [
-                'pending' => PpdbAccount::where('sync_status', 'pending')->count() + PpdbRegistration::where('sync_status', 'pending')->count(),
-                'failed' => PpdbAccount::where('sync_status', 'failed')->count() + PpdbRegistration::where('sync_status', 'failed')->count(),
-                'synced' => PpdbRegistration::where('sync_status', 'synced')->count(),
-                'last_synced_at' => SyncLog::latest('executed_at')->value('executed_at'),
             ];
 
             // Statistik per jurusan & jenis kelamin (Laki-laki vs Perempuan)
@@ -396,13 +322,11 @@ class AdminPpdbController extends Controller
             return view('admin.ppdb.index', [
                 'registrations' => $allRegistrations,
                 'stats' => $stats,
-                'syncStats' => $syncStats,
                 'majorCounts' => $majorCounts,
                 'genderCounts' => $genderCounts,
                 'schoolStats' => $schoolStats,
                 'pendingVerifications' => $pendingVerifications,
                 'recentRegistrations' => $recentRegistrations,
-                'backendUrl' => $this->backendUrl(),
             ]);
 
         } catch (\Exception $e) {
@@ -410,7 +334,6 @@ class AdminPpdbController extends Controller
             return view('admin.ppdb.index', [
                 'registrations' => [],
                 'stats' => ['total' => 0, 'pending_payment' => 0, 'paid' => 0, 'accepted' => 0, 'with_form' => 0, 'total_amount' => 0],
-                'syncStats' => ['pending' => 0, 'failed' => 0, 'synced' => 0, 'last_synced_at' => null],
                 'majorCounts' => ['reguler' => 0, 'bahasa' => 0, 'tahfidz' => 0, 'ict' => 0, 'belum_pilih' => 0],
                 'genderCounts' => ['laki_laki' => 0, 'perempuan' => 0, 'belum_diisi' => 0],
                 'schoolStats' => [
@@ -426,7 +349,6 @@ class AdminPpdbController extends Controller
                 'pendingVerifications' => [],
                 'recentRegistrations' => [],
                 'error' => 'Gagal memuat data dashboard PPDB. Silakan muat ulang halaman atau hubungi administrator.',
-                'backendUrl' => $this->backendUrl(),
             ]);
         }
     }
@@ -443,43 +365,7 @@ class AdminPpdbController extends Controller
 
         try {
             $allRegistrations = $this->fetchRegistrations();
-            $students = $allRegistrations;
-
-            // Filter Pencarian
-            if (!empty($search)) {
-                $q = strtolower(trim($search));
-                $students = array_filter($students, function ($r) use ($q) {
-                    $name = strtolower($r['account']['full_name'] ?? ($r['form_data']['full_name'] ?? ''));
-                    $nik = strtolower($r['account']['nik'] ?? '');
-                    $school = strtolower($r['form_data']['school_origin'] ?? '');
-                    $email = strtolower($r['account']['email'] ?? '');
-                    return str_contains($name, $q) || str_contains($nik, $q) || str_contains($school, $q) || str_contains($email, $q);
-                });
-            }
-
-            // Filter Jurusan
-            if (!empty($major)) {
-                $students = array_filter($students, function ($r) use ($major) {
-                    $m = strtolower($r['form_data']['major'] ?? ($r['student']['major'] ?? ''));
-                    return $m === strtolower($major);
-                });
-            }
-
-            // Filter Status Pembayaran
-            if (!empty($paymentStatus)) {
-                $students = array_filter($students, function ($r) use ($paymentStatus) {
-                    return ($r['payment_status'] ?? '') === $paymentStatus;
-                });
-            }
-
-            // Filter Status Seleksi
-            if (!empty($registrationStatus)) {
-                $students = array_filter($students, function ($r) use ($registrationStatus) {
-                    return ($r['registration_status'] ?? '') === $registrationStatus;
-                });
-            }
-
-            $students = array_values($students);
+            $students = $this->filterStudents($allRegistrations, $request);
 
             $stats = [
                 'total' => count($allRegistrations),
@@ -500,13 +386,94 @@ class AdminPpdbController extends Controller
                     'registrationStatus' => $registrationStatus,
                     'perPage' => $paginatedStudents->perPage(),
                 ],
-                'backendUrl' => $this->backendUrl(),
             ]);
 
         } catch (\Exception $e) {
             Log::error('Admin PPDB Students Error: ' . $e->getMessage(), ['exception' => $e]);
             return redirect()->route('admin.ppdb.index')->with('error', 'Gagal memuat Data Siswa. Silakan coba beberapa saat lagi.');
         }
+    }
+
+    /**
+     * Cetak kartu tes: satu siswa ($id), atau semua siswa sesuai filter Data Siswa.
+     */
+    public function testCards(Request $request, ?string $id = null)
+    {
+        $registrations = $this->fetchRegistrations();
+        if ($id !== null) {
+            $registrations = array_values(array_filter($registrations, fn ($r) => (string) ($r['id'] ?? '') === $id));
+            abort_if(!$registrations, 404);
+        } else {
+            $registrations = $this->filterStudents($registrations, $request);
+        }
+
+        $cards = [];
+        $skipped = [];
+        foreach ($registrations as $registration) {
+            $form = $registration['form_data'] ?? [];
+            $name = $form['full_name'] ?? ($registration['account']['full_name'] ?? 'Calon Siswa');
+            if (!ppdb_can_print_test_card($registration)) {
+                $skipped[] = $name;
+                continue;
+            }
+            $cards[] = [
+                'formData' => $form,
+                'name' => $name,
+                'email' => $registration['account']['email'] ?? null,
+                // Sama dengan nomor pada kartu yang dicetak siswa.
+                'regId' => ($registration['remote_id'] ?? null) ?: $registration['id'],
+                'photoPath' => $form['documents']['foto'] ?? $form['photo_path'] ?? $form['foto'] ?? null,
+            ];
+        }
+
+        if (!$cards) {
+            return redirect()->route('admin.ppdb.students')
+                ->with('error', 'Belum ada kartu tes yang bisa dicetak: pembayaran harus lunas serta NIK dan jurusan terisi.');
+        }
+        usort($cards, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
+
+        $layout = $request->query('layout');
+        if (!in_array($layout, ['a4', 'a6'], true)) {
+            $layout = $id !== null ? 'a6' : 'a4';
+        }
+
+        return response()
+            ->view('admin.ppdb.test-cards', compact('cards', 'skipped', 'layout'))
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    /** Filter yang sama dipakai tabel Data Siswa dan cetak kartu tes. */
+    private function filterStudents(array $students, Request $request): array
+    {
+        $search = $request->query('search');
+        $major = $request->query('major');
+        $paymentStatus = $request->query('payment_status');
+        $registrationStatus = $request->query('registration_status');
+
+        if (!empty($search)) {
+            $q = strtolower(trim($search));
+            $students = array_filter($students, function ($r) use ($q) {
+                $name = strtolower($r['account']['full_name'] ?? ($r['form_data']['full_name'] ?? ''));
+                $nik = strtolower($r['account']['nik'] ?? '');
+                $school = strtolower($r['form_data']['school_origin'] ?? '');
+                $email = strtolower($r['account']['email'] ?? '');
+                return str_contains($name, $q) || str_contains($nik, $q) || str_contains($school, $q) || str_contains($email, $q);
+            });
+        }
+        if (!empty($major)) {
+            $students = array_filter($students, function ($r) use ($major) {
+                $m = strtolower($r['form_data']['major'] ?? ($r['student']['major'] ?? ''));
+                return $m === strtolower($major);
+            });
+        }
+        if (!empty($paymentStatus)) {
+            $students = array_filter($students, fn ($r) => ($r['payment_status'] ?? '') === $paymentStatus);
+        }
+        if (!empty($registrationStatus)) {
+            $students = array_filter($students, fn ($r) => ($r['registration_status'] ?? '') === $registrationStatus);
+        }
+
+        return array_values($students);
     }
 
     /**
@@ -537,7 +504,6 @@ class AdminPpdbController extends Controller
                     'payment_amount' => isset($r['payment_amount']) && $r['payment_amount'] !== '' && $r['payment_amount'] !== null ? (float)$r['payment_amount'] : 400000.0,
                     'registration_status' => $r['registration_status'] ?? 'pending',
                     'has_form' => ppdb_is_form_filled($r),
-                    'sync_status' => $r['sync_status'] ?? 'pending',
                     'created_at' => $r['created_at'] ?? now()->toIso8601String(),
                 ];
             }
@@ -584,7 +550,6 @@ class AdminPpdbController extends Controller
                     'status' => $status,
                     'perPage' => $paginatedUsers->perPage(),
                 ],
-                'backendUrl' => $this->backendUrl(),
             ]);
 
         } catch (\Exception $e) {
@@ -632,6 +597,10 @@ class AdminPpdbController extends Controller
             }
             $formData = is_array($reg?->form_data) ? $reg->form_data : [];
 
+            if (!$reg) {
+                return back()->with('error', 'Data pendaftar tidak ditemukan.');
+            }
+
             if ($reg) {
                 // 1. Update Akun Lokal
                 if ($reg->account) {
@@ -640,8 +609,6 @@ class AdminPpdbController extends Controller
                         'email' => $request->email,
                         'nik' => $cleanNik,
                         'phone' => $request->phone,
-                        'sync_status' => 'pending',
-                        'sync_message' => 'Data diperbarui di lokal, siap disinkronkan',
                     ];
                     if ($request->filled('password')) {
                         $accountData['password'] = Hash::make($request->password);
@@ -669,29 +636,7 @@ class AdminPpdbController extends Controller
                     'payment_verified_at' => $paymentStatus === 'paid' ? ($reg->payment_verified_at ?: now()) : null,
                     'payment_verified_by' => $paymentStatus === 'paid' ? ($reg->payment_verified_by ?: (session('admin_user.username') ?? 'Admin')) : null,
                     'form_data' => $formData,
-                    'sync_status' => 'pending',
-                    'sync_message' => 'Data diperbarui di lokal, siap disinkronkan',
                 ]);
-            }
-
-            // Sync ke remote API jika online
-            try {
-                $targetRemoteId = $reg?->remote_id ?: $id;
-                $payload = [
-                    'full_name' => $request->full_name,
-                    'email' => $request->email,
-                    'nik' => $cleanNik ?: '',
-                    'payment_status' => $paymentStatus,
-                    'payment_amount' => $paymentAmount,
-                    'registration_status' => $reg?->registration_status ?? 'pending',
-                    'form_data' => $formData,
-                ];
-                if ($request->filled('password')) {
-                    $payload['password'] = $request->password;
-                }
-                $this->httpWithAdminToken()->put($this->backendUrl() . '/api/ppdb/registrations/' . $targetRemoteId, $payload);
-            } catch (\Throwable $e) {
-                // Offline fallback
             }
 
             $successMsg = "Data akun calon siswa '{$request->full_name}' berhasil diperbarui!" .
@@ -717,20 +662,15 @@ class AdminPpdbController extends Controller
                 ->orWhere('remote_id', $id)
                 ->first();
 
-            $remoteId = $reg?->remote_id ?: $id;
+            if (!$reg) {
+                return back()->with('error', 'Data pendaftar tidak ditemukan.');
+            }
 
             if ($reg) {
                 if ($reg->account) {
                     $reg->account->delete();
                 }
                 $reg->delete();
-            }
-
-            // Coba hapus juga di remote API
-            try {
-                $this->httpWithAdminToken()->delete($this->backendUrl() . '/api/ppdb/registrations/' . $remoteId);
-            } catch (\Throwable $e) {
-                // Offline
             }
 
             return redirect()->route('admin.ppdb.users')->with('success', 'Akun pendaftar berhasil dihapus secara permanen dari sistem PPDB.');
@@ -775,8 +715,6 @@ class AdminPpdbController extends Controller
                     'full_name' => $request->full_name,
                     'password' => Hash::make($request->password),
                     'phone' => $request->phone,
-                    'sync_status' => 'pending',
-                    'sync_message' => 'Menunggu sinkronisasi ke Master API',
                 ]);
             } else {
                 $account = PpdbAccount::create([
@@ -785,8 +723,6 @@ class AdminPpdbController extends Controller
                     'full_name' => $request->full_name,
                     'password' => Hash::make($request->password),
                     'phone' => $request->phone,
-                    'sync_status' => 'pending',
-                    'sync_message' => 'Menunggu sinkronisasi ke Master API',
                 ]);
             }
 
@@ -810,8 +746,6 @@ class AdminPpdbController extends Controller
                         'whatsapp_number' => $request->phone,
                     ],
                 ],
-                'sync_status' => 'pending',
-                'sync_message' => 'Menunggu sinkronisasi ke Master API',
             ];
             if ($reg) {
                 if ($reg->trashed()) {
@@ -820,26 +754,6 @@ class AdminPpdbController extends Controller
                 $reg->update($regData);
             } else {
                 $reg = PpdbRegistration::create($regData);
-            }
-
-            // 3. Coba kirim langsung ke backend jika online
-            try {
-                $payload = [
-                    'full_name' => $request->full_name,
-                    'email' => $request->email,
-                    'password' => $request->password,
-                ];
-                if ($cleanNik) $payload['nik'] = $cleanNik;
-
-                $apiRes = $this->httpClient()->post($this->backendUrl() . '/api/ppdb/register-account', $payload);
-                if ($apiRes->successful()) {
-                    $accData = $apiRes->json();
-                    if (!empty($accData['id'])) {
-                        $account->markSynced($accData['id'], 'Tersinkron langsung');
-                    }
-                }
-            } catch (\Throwable $e) {
-                // Offline
             }
 
             $successMsg = "Akun calon siswa '{$request->full_name}' ({$request->email}) berhasil dibuat!";
@@ -934,8 +848,6 @@ class AdminPpdbController extends Controller
                         'full_name' => $name,
                         'password' => Hash::make($password),
                         'phone' => $phone,
-                        'sync_status' => 'pending',
-                        'sync_message' => 'Diimpor via berkas, siap disinkronkan',
                     ]
                 );
 
@@ -959,8 +871,6 @@ class AdminPpdbController extends Controller
                                 'whatsapp_number' => $phone,
                             ],
                         ],
-                        'sync_status' => 'pending',
-                        'sync_message' => 'Diimpor via berkas, siap disinkronkan',
                     ]
                 );
 
@@ -1039,7 +949,7 @@ class AdminPpdbController extends Controller
                     'has_foto' => $hasFoto,
                     'uploaded_count' => $uploadedCount,
                     'is_complete' => $isComplete,
-                    'student_docs' => ppdb_get_student_documents($r, $this->backendUrl()),
+                    'student_docs' => ppdb_get_student_documents($r),
                     'raw_reg' => $r,
                 ];
             }
@@ -1082,7 +992,6 @@ class AdminPpdbController extends Controller
                     'docStatus' => $docStatus,
                     'perPage' => $paginatedDocs->perPage(),
                 ],
-                'backendUrl' => $this->backendUrl(),
             ]);
 
         } catch (\Exception $e) {
@@ -1176,7 +1085,6 @@ class AdminPpdbController extends Controller
             $formData['documents'] = $existingDocs;
 
             $registration->form_data = $formData;
-            $registration->sync_status = 'pending';
             $registration->save();
 
             $studentName = $registration->account->full_name ?? ($formData['full_name'] ?? 'Calon Siswa');
@@ -1283,7 +1191,6 @@ class AdminPpdbController extends Controller
                     'search' => $search ?: '',
                     'perPage' => $paginatedPayments->perPage(),
                 ],
-                'backendUrl' => $this->backendUrl(),
             ]);
 
         } catch (\Exception $e) {
@@ -1376,7 +1283,7 @@ class AdminPpdbController extends Controller
     public function show(Request $request, string $id)
     {
         try {
-            // 1. Prioritas Lokal (MySQL Source of Truth)
+            // Data dari database lokal
             $reg = PpdbRegistration::with('account')
                 ->where('id', $id)
                 ->orWhere('remote_id', $id)
@@ -1385,33 +1292,13 @@ class AdminPpdbController extends Controller
 
             if ($reg) {
                 $registration = $this->formatRegistration($reg);
-                $documents = ppdb_get_student_documents($registration, $this->backendUrl());
+                $documents = ppdb_get_student_documents($registration);
                 return view('admin.ppdb.show', [
                     'registration' => $registration,
                     'formData' => $registration['form_data'] ?? [],
                     'account' => $registration['account'] ?? [],
                     'documents' => $documents,
-                    'backendUrl' => $this->backendUrl(),
                 ]);
-            }
-
-            // 2. Fallback: Cek API remote jika online atau mocked dalam unit test
-            if (session()->has('admin_api_token')) {
-                try {
-                    $response = $this->httpWithAdminToken()->get($this->backendUrl() . '/api/ppdb/registrations/' . $id);
-                    if ($response->successful()) {
-                        $registration = $response->json();
-                        $documents = ppdb_get_student_documents($registration, $this->backendUrl());
-                        return view('admin.ppdb.show', [
-                            'registration' => $registration,
-                            'formData' => $registration['form_data'] ?? [],
-                            'account' => $registration['account'] ?? [],
-                            'documents' => $documents,
-                            'backendUrl' => $this->backendUrl(),
-                        ]);
-                    }
-                } catch (\Throwable $e) {
-                }
             }
 
             return redirect()->route('admin.ppdb.index')->with('error', 'Data pendaftar tidak ditemukan.');
@@ -1448,14 +1335,16 @@ class AdminPpdbController extends Controller
                 $paymentStatus = 'paid';
             }
 
+            if (!$reg) {
+                return back()->with('error', 'Data pendaftar tidak ditemukan.');
+            }
+
             if ($reg) {
                 $updateData = [
                     'payment_status' => $paymentStatus,
                     'payment_amount' => $verifiedAmount,
                     'payment_verified_at' => now(),
                     'payment_verified_by' => session('admin_user.username') ?? 'Admin',
-                    'sync_status' => 'pending',
-                    'sync_message' => 'Status pembayaran diverifikasi di lokal, siap disinkronkan',
                 ];
                 if ($request->filled('payment_method')) {
                     $updateData['payment_method'] = $request->payment_method;
@@ -1465,17 +1354,6 @@ class AdminPpdbController extends Controller
                 if ($paymentStatus === 'paid' && !$wasPaid) {
                     \App\Services\PaymentEmailService::sendVerified($reg->fresh());
                 }
-            }
-
-            // Coba kirim langsung ke backend jika online
-            try {
-                $targetRemoteId = $reg?->remote_id ?: $id;
-                $this->httpWithAdminToken()->put($this->backendUrl() . '/api/ppdb/verify-payment/' . $targetRemoteId, [
-                    'payment_status' => $paymentStatus,
-                    'payment_amount' => $verifiedAmount,
-                ]);
-            } catch (\Throwable $e) {
-                // Offline fallback
             }
 
             $label = $request->payment_status === 'paid' ? 'LUNAS (PAID)' : 'DITOLAK (REJECTED)';
@@ -1493,23 +1371,6 @@ class AdminPpdbController extends Controller
     public function edit(Request $request, string $id)
     {
         try {
-            // Cek API jika online / mocked
-            if (session()->has('admin_api_token')) {
-                try {
-                    $response = $this->httpWithAdminToken()->get($this->backendUrl() . '/api/ppdb/registrations/' . $id);
-                    if ($response->successful()) {
-                        $registration = $response->json();
-                        return view('admin.ppdb.edit', [
-                            'registration' => $registration,
-                            'formData' => $registration['form_data'] ?? [],
-                            'account' => $registration['account'] ?? [],
-                            'backendUrl' => $this->backendUrl(),
-                        ]);
-                    }
-                } catch (\Throwable $e) {
-                }
-            }
-
             $reg = PpdbRegistration::with('account')
                 ->where('id', $id)
                 ->orWhere('remote_id', $id)
@@ -1521,7 +1382,6 @@ class AdminPpdbController extends Controller
                     'registration' => $registration,
                     'formData' => $registration['form_data'] ?? [],
                     'account' => $registration['account'] ?? [],
-                    'backendUrl' => $this->backendUrl(),
                 ]);
             }
 
@@ -1581,6 +1441,10 @@ class AdminPpdbController extends Controller
                 ->where('id', $id)
                 ->orWhere('remote_id', $id)
                 ->first();
+
+            if (!$reg) {
+                return back()->with('error', 'Data pendaftar tidak ditemukan.');
+            }
 
             // Update field form_data
             $currentForm = ($reg && is_array($reg->form_data)) ? $reg->form_data : [];
@@ -1691,8 +1555,6 @@ class AdminPpdbController extends Controller
                         'full_name' => $request->full_name,
                         'nik' => $request->nik,
                         'email' => $request->email,
-                        'sync_status' => 'pending',
-                        'sync_message' => 'Data diperbarui di lokal, siap disinkronkan',
                     ]);
                 }
 
@@ -1712,26 +1574,7 @@ class AdminPpdbController extends Controller
                     'payment_verified_by' => $paymentStatus === 'paid' ? ($reg->payment_verified_by ?: (session('admin_user.username') ?? 'Admin')) : null,
                     'registration_status' => $request->registration_status,
                     'form_data' => $currentForm,
-                    'sync_status' => 'pending',
-                    'sync_message' => 'Data diperbarui di lokal, siap disinkronkan',
                 ]);
-            }
-
-            // Sync ke remote API jika online
-            try {
-                $targetRemoteId = $reg?->remote_id ?: $id;
-                $payload = [
-                    'full_name' => $request->full_name,
-                    'nik' => $request->nik,
-                    'email' => $request->email,
-                    'payment_status' => $paymentStatus ?? $request->payment_status,
-                    'payment_amount' => $paymentAmount ?? 400000.0,
-                    'registration_status' => $request->registration_status,
-                    'form_data' => $currentForm,
-                ];
-                $this->httpWithAdminToken()->put($this->backendUrl() . '/api/ppdb/registrations/' . $targetRemoteId, $payload);
-            } catch (\Throwable $e) {
-                // Offline fallback
             }
 
             return redirect()->route('admin.ppdb.show', $reg?->id ?: $id)->with('success', "Data pendaftar {$request->full_name} berhasil diperbarui!");
@@ -1753,20 +1596,15 @@ class AdminPpdbController extends Controller
                 ->orWhere('remote_id', $id)
                 ->first();
 
-            $remoteId = $reg?->remote_id ?: $id;
+            if (!$reg) {
+                return back()->with('error', 'Data pendaftar tidak ditemukan.');
+            }
 
             if ($reg) {
                 if ($reg->account) {
                     $reg->account->delete();
                 }
                 $reg->delete();
-            }
-
-            // Coba hapus juga di remote API jika online
-            try {
-                $this->httpWithAdminToken()->delete($this->backendUrl() . '/api/ppdb/registrations/' . $remoteId);
-            } catch (\Throwable $e) {
-                // Offline
             }
 
             return redirect()->route('admin.ppdb.index')->with('success', 'Data pendaftar berhasil dihapus secara permanen dari sistem PPDB.');
@@ -1788,6 +1626,10 @@ class AdminPpdbController extends Controller
                 ->orWhere('remote_id', $id)
                 ->first();
 
+            if (!$reg) {
+                return back()->with('error', 'Data pendaftar tidak ditemukan.');
+            }
+
             if ($reg) {
                 if ($reg->payment_status !== 'paid') {
                     return back()->with('error', 'Calon siswa harus berstatus LUNAS (PAID) terlebih dahulu sebelum dapat diterima.');
@@ -1799,81 +1641,14 @@ class AdminPpdbController extends Controller
 
                 $reg->update([
                     'registration_status' => 'accepted',
-                    'sync_status' => 'pending',
-                    'sync_message' => 'Siswa diterima di lokal, siap disinkronkan ke SIAKAD',
                 ]);
             }
 
-            // Coba kirim langsung ke backend jika online
-            $remoteMessage = null;
-            try {
-                $targetRemoteId = $reg?->remote_id ?: $id;
-                $acceptRes = $this->httpWithAdminToken()->post($this->backendUrl() . '/api/ppdb/accept/' . $targetRemoteId);
-                if ($acceptRes->successful()) {
-                    $acceptData = $acceptRes->json();
-                    $remoteMessage = $acceptData['message'] ?? null;
-                    if ($reg && !empty($acceptData['student_id'])) {
-                        $reg->student_id = $acceptData['student_id'];
-                        $reg->sync_status = 'synced';
-                        $reg->save();
-                    }
-                }
-            } catch (\Throwable $e) {
-                // Offline fallback
-            }
-
-            $successMsg = $remoteMessage ?: 'Calon siswa berhasil diterima di sistem PPDB!';
-            return back()->with('success', $successMsg);
+            return back()->with('success', 'Calon siswa berhasil diterima di sistem PPDB!');
 
         } catch (\Exception $e) {
             Log::error('Admin PPDB Accept Error: ' . $e->getMessage(), ['exception' => $e]);
             return back()->with('error', 'Terjadi kesalahan saat memproses penerimaan calon siswa. Silakan coba beberapa saat lagi.');
-        }
-    }
-
-    /**
-     * Satu-Klik Kirim ke Master Data API (One-Click Bulk Sync).
-     */
-    public function syncAllToApi(Request $request, ApiSyncService $syncService)
-    {
-        try {
-            $token = session('admin_api_token');
-            $summary = $syncService->syncAllPending($token);
-
-            $msgParts = [];
-            if ($summary['accounts_synced'] > 0) {
-                $msgParts[] = "{$summary['accounts_synced']} akun calon siswa";
-            }
-            if ($summary['registrations_synced'] > 0) {
-                $msgParts[] = "{$summary['registrations_synced']} data formulir & pendaftaran";
-            }
-            if ($summary['payments_synced'] > 0) {
-                $msgParts[] = "{$summary['payments_synced']} verifikasi pembayaran";
-            }
-            if ($summary['acceptances_synced'] > 0) {
-                $msgParts[] = "{$summary['acceptances_synced']} penerimaan siswa SIAKAD";
-            }
-
-            if (!empty($msgParts)) {
-                $successText = "Sinkronisasi ke Master Data API Berhasil! Berhasil mengirim: " . implode(', ', $msgParts) . ".";
-                if ($summary['failed_count'] > 0) {
-                    return back()->with('warning', $successText . " Namun terdapat {$summary['failed_count']} data yang mengalami kendala koneksi.")
-                        ->with('sync_results', $summary);
-                }
-                return back()->with('success', $successText)->with('sync_results', $summary);
-            }
-
-            if ($summary['failed_count'] > 0) {
-                return back()->with('error', "Gagal menyinkronkan {$summary['failed_count']} data ke Master API. Pastikan server backend aktif di " . $this->backendUrl())
-                    ->with('sync_results', $summary);
-            }
-
-            return back()->with('info', 'Seluruh data lokal sudah dalam keadaan tersinkronisasi (tidak ada data pending).')
-                ->with('sync_results', $summary);
-
-        } catch (\Exception $e) {
-            Log::error('SyncAllToApi Error: ' . $e->getMessage(), ['exception' => $e]);
-            return back()->with('error', 'Gagal memproses sinkronisasi ke Master API. Silakan coba beberapa saat lagi.');
         }
     }
 
@@ -1892,7 +1667,6 @@ class AdminPpdbController extends Controller
             'authUrl' => $authUrl,
             'folderId' => $folderId,
             'backups' => $backups,
-            'backendUrl' => $this->backendUrl(),
         ]);
     }
 

@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Penerimaan Murid Baru â€” SMPS2 Al-Muhajirin')
+@section('title', 'Penerimaan Murid Baru — SMPS2 Al-Muhajirin')
 
 @push('styles')
 <style>
 /* ========================================================
-   LANDING PAGE â€” PROGRAM SECTION & YOUTUBE SHOWCASE STYLES
+   LANDING PAGE — PROGRAM SECTION & YOUTUBE SHOWCASE STYLES
    (Disematkan langsung agar tampilan Program & YouTube Showcase
     langsung aktif saat paste welcome.blade.php di panel hosting)
    ======================================================== */
@@ -807,7 +807,7 @@
                         <div class="lp-hero-img-bottom">
                             <div>
                                 <p class="lp-hero-img-bottom-title">Lingkungan Akademik Unggul</p>
-                                <p class="lp-hero-img-bottom-sub">Kampus Ciseureuh, Purwakarta Ã¢â‚¬â€ Berakhlak &amp; Berprestasi</p>
+                                <p class="lp-hero-img-bottom-sub">Kampus Ciseureuh, Purwakarta — Berakhlak &amp; Berprestasi</p>
                             </div>
                             <div class="lp-hero-img-star">
                                 <span class="material-symbols-outlined" style="font-size:20px;color:var(--lp-yellow);">stars</span>
@@ -872,7 +872,7 @@
                         </div>
                         <span class="lp-info-card-tag" style="background:var(--lp-yellow-light);color:var(--lp-yellow-dark);">Peminatan Bakat</span>
                         <h3>4 Pilihan Program</h3>
-                        <p>Pilihan kelas Reguler, Bahasa (Oxford TeachCast), Tahfizh Al-Qur'an, dan Kelas ICT / Komputer Terapan.</p>
+                        <p>Pilihan kelas Reguler, Bahasa, Tahfizh Al-Qur'an, dan Kelas ICT / Komputer Terapan.</p>
                     </div>
                     <div class="lp-info-card-footer">
                         <a class="lp-info-card-link" href="#program" style="color:var(--lp-yellow-dark);">
@@ -1043,7 +1043,7 @@
                             <div class="lp-prog-card-icon" style="background:var(--lp-green);color:var(--lp-on-primary);">
                                 <span class="material-symbols-outlined" style="font-size:26px;">menu_book</span>
                             </div>
-                            <span class="lp-prog-card-badge" style="background:var(--lp-green-light);color:var(--lp-green);">QUR'ANI Ã¢â‚¬Â¢ 10 JUZ</span>
+                            <span class="lp-prog-card-badge" style="background:var(--lp-green-light);color:var(--lp-green);">QUR'ANI • 10 JUZ</span>
                         </div>
                         <h3>Kelas Tahfizh</h3>
                         <p>Fokus intensif hafalan Al-Qur'an tartil &amp; mutqin 10 juz, bimbingan tahsin bersanad, serta mutaba'ah halaqah berkala.</p>
@@ -1064,7 +1064,7 @@
                             <div class="lp-prog-card-icon" style="background:var(--lp-primary);color:var(--lp-on-primary);">
                                 <span class="material-symbols-outlined" style="font-size:26px;">terminal</span>
                             </div>
-                            <span class="lp-prog-card-badge" style="background:var(--lp-primary-light);color:var(--lp-primary);">DIGITAL Ã¢â‚¬Â¢ CODING</span>
+                            <span class="lp-prog-card-badge" style="background:var(--lp-primary-light);color:var(--lp-primary);">DIGITAL • CODING</span>
                         </div>
                         <h3>Kelas ICT / Komputer</h3>
                         <p>Penguasaan teknologi informasi, Web Development, Robotika &amp; IoT, Multimedia digital, dan sertifikasi vokasi.</p>
@@ -1088,7 +1088,7 @@
                             <span class="lp-prog-card-badge" style="background:var(--lp-yellow-light);color:var(--lp-yellow-dark);">INTERNATIONAL</span>
                         </div>
                         <h3>Kelas Bahasa</h3>
-                        <p>Penguatan aktif Bahasa Inggris &amp; Arab bekerja sama resmi dengan Oxford TeachCast bersama penutur asli (native speaker).</p>
+                        <p>Penguatan aktif Bahasa Inggris &amp; Arab bersama penutur asli (native speaker).</p>
                     </div>
                     <div class="lp-prog-card-bottom" style="color:var(--lp-yellow-dark);">
                         <span>Target: 10 Jaminan Mutu (QA)</span>
@@ -1222,7 +1222,7 @@
                                 <div style="background:#fff;border:1px solid var(--lp-surface-container);border-radius:14px;padding:14px;display:flex;align-items:flex-start;gap:12px;">
                                     <div style="width:34px;height:34px;border-radius:10px;background:var(--lp-green-light);color:var(--lp-green);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0;">1</div>
                                     <div>
-                                        <div style="font-weight:700;font-size:14px;color:var(--lp-on-surface);">MurajaÃ¢â‚¬â„¢ah Hafalan Bersama</div>
+                                        <div style="font-weight:700;font-size:14px;color:var(--lp-on-surface);">Muraja’ah Hafalan Bersama</div>
                                         <p style="font-size:12px;color:var(--lp-on-surface-variant);margin:2px 0 0 0;line-height:1.45;">Membaca dan mengulang hafalan secara serempak bersama asatidz untuk mengunci ingatan ayat.</p>
                                     </div>
                                 </div>
@@ -1403,14 +1403,10 @@
                             </div>
                             <div class="lp-panel-title-area">
                                 <h3>Program Unggulan Kelas Bahasa Internasional</h3>
-                                <p>Membangun keterampilan komunikasi aktif Bahasa Inggris dan Bahasa Arab, membiasakan public speaking berbobot, serta bermitra langsung bersama Oxford TeachCast.</p>
+                                <p>Membangun keterampilan komunikasi aktif Bahasa Inggris dan Bahasa Arab serta membiasakan public speaking berbobot.</p>
                             </div>
                         </div>
                         <div class="lp-panel-stat-pills">
-                            <span class="lp-panel-stat-pill" style="border-color:rgba(234,179,8,0.4);color:var(--lp-yellow-dark);">
-                                <span class="material-symbols-outlined" style="font-size:16px;">school</span>
-                                Oxford TeachCast
-                            </span>
                             <span class="lp-panel-stat-pill">
                                 <span class="material-symbols-outlined" style="font-size:16px;">record_voice_over</span>
                                 10 Quality Assurance
@@ -1449,7 +1445,7 @@
                                     <span class="lp-cycle-badge">Peer Learning</span>
                                     <span class="lp-cycle-badge">Speech</span>
                                     <span class="lp-cycle-badge">Tuesday English Mission</span>
-                                    <span class="lp-cycle-badge">TeachCast (Native Speaker)</span>
+                                    <span class="lp-cycle-badge">Native Speaker</span>
                                     <span class="lp-cycle-badge">Spion</span>
                                 </div>
                             </div>
@@ -1573,7 +1569,7 @@
                     <div class="lp-panel-footer">
                         <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lp-on-surface-variant);">
                             <span class="material-symbols-outlined" style="font-size:18px;color:var(--lp-yellow-dark);">language</span>
-                            <span>Didukung kurikulum resmi Oxford TeachCast dengan pembelajaran langsung native speaker.</span>
+                            <span>Didukung pembelajaran langsung bersama native speaker.</span>
                         </div>
                         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
                             <button type="button" class="lp-btn-panel-cta" onclick="lpGoToFee('bahasa')" style="background:var(--lp-surface);border:1px solid var(--lp-surface-container);color:var(--lp-on-surface);">
@@ -1799,7 +1795,7 @@
         <div class="lp-section">
             <div style="text-align:center;display:flex;flex-direction:column;align-items:center;margin-bottom:2rem;">
                 <span class="lp-section-tag">Transparansi Finansial</span>
-                <h2 class="lp-section-title">Rincian Biaya SPMB TP 2027â€“2028</h2>
+                <h2 class="lp-section-title">Rincian Biaya SPMB TP 2027–2028</h2>
                 <p class="lp-section-desc">Pilih tab peminatan untuk melihat tabel rincian biaya pendidikan secara lengkap antara murid Putra dan Putri.</p>
             </div>
 
@@ -1825,7 +1821,7 @@
                                 <span style="font-size:16px;font-weight:700;color:var(--lp-on-surface);" id="lpActiveProgramName">Program: Kelas Reguler</span>
                                 <span id="lpProgramBadge" style="padding:2px 8px;background:rgba(0,90,180,0.1);color:var(--lp-primary);font-weight:700;font-size:11px;border-radius:6px;">Kelas Reguler</span>
                             </div>
-                            <p style="font-size:12px;color:var(--lp-on-surface-variant);margin:0;" id="lpProgramDesc">Rincian resmi biaya masuk tahun ajaran baru TP 2027â€“2028</p>
+                            <p style="font-size:12px;color:var(--lp-on-surface-variant);margin:0;" id="lpProgramDesc">Rincian resmi biaya masuk tahun ajaran baru TP 2027–2028</p>
                         </div>
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;">
@@ -2069,7 +2065,7 @@
         reguler: {
             name: "Program: Kelas Reguler",
             badge: "Kelas Reguler",
-            desc: "Rincian resmi biaya masuk tahun ajaran baru TP 2027Ã¢â‚¬â€œ2028",
+            desc: "Rincian resmi biaya masuk tahun ajaran baru TP 2027–2028",
             items: regulerFeeItems,
             totalPutra: "Rp10.945.000",
             totalPutri: "Rp11.145.000"
@@ -2077,7 +2073,7 @@
         bahasa: {
             name: "Program: Kelas Bahasa",
             badge: "Kelas Takhosus",
-            desc: "Rumpun Kelas Takhosus (Bahasa, ICT, Tahfidz) TP 2027Ã¢â‚¬â€œ2028",
+            desc: "Rumpun Kelas Takhosus (Bahasa, ICT, Tahfidz) TP 2027–2028",
             items: takhosusFeeItems,
             totalPutra: "Rp11.045.000",
             totalPutri: "Rp11.245.000"
@@ -2085,7 +2081,7 @@
         tahfizh: {
             name: "Program: Kelas Tahfizh",
             badge: "Kelas Takhosus",
-            desc: "Rumpun Kelas Takhosus (Bahasa, ICT, Tahfidz) TP 2027Ã¢â‚¬â€œ2028",
+            desc: "Rumpun Kelas Takhosus (Bahasa, ICT, Tahfidz) TP 2027–2028",
             items: takhosusFeeItems,
             totalPutra: "Rp11.045.000",
             totalPutri: "Rp11.245.000"
@@ -2093,7 +2089,7 @@
         ict: {
             name: "Program: Kelas ICT",
             badge: "Kelas Takhosus",
-            desc: "Rumpun Kelas Takhosus (Bahasa, ICT, Tahfidz) TP 2027Ã¢â‚¬â€œ2028",
+            desc: "Rumpun Kelas Takhosus (Bahasa, ICT, Tahfidz) TP 2027–2028",
             items: takhosusFeeItems,
             totalPutra: "Rp11.045.000",
             totalPutri: "Rp11.245.000"

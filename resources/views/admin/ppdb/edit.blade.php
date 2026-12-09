@@ -172,7 +172,7 @@
                         <select class="form-select" name="major">
                             <option value="">-- Pilih Jurusan --</option>
                             <option value="reguler" {{ strtolower($major) === 'reguler' ? 'selected' : '' }}>Kelas Reguler</option>
-                            <option value="bahasa" {{ strtolower($major) === 'bahasa' ? 'selected' : '' }}>Kelas Bahasa (Oxford TeachCast)</option>
+                            <option value="bahasa" {{ strtolower($major) === 'bahasa' ? 'selected' : '' }}>Kelas Bahasa</option>
                             <option value="tahfidz" {{ strtolower($major) === 'tahfidz' ? 'selected' : '' }}>Kelas Tahfizh &amp; Qur'ani</option>
                             <option value="ict" {{ strtolower($major) === 'ict' ? 'selected' : '' }}>Kelas ICT / Komputer</option>
                         </select>
@@ -363,7 +363,7 @@
                         <option value="rejected" {{ $rStatus === 'rejected' ? 'selected' : '' }}>Tidak Lolos (REJECTED)</option>
                     </select>
                     <div class="form-text small" style="font-size: 11.5px;">
-                        Catatan: Mengubah ke 'accepted' secara manual di sini merubah status staging. Gunakan tombol resmi di Dossier untuk migrasi otomatis ke SIAKAD.
+                        Catatan: mengubah ke 'accepted' di sini tidak memeriksa kelengkapan. Gunakan tombol Terima Siswa di Dossier.
                     </div>
                 </div>
 

@@ -25,11 +25,6 @@ class EnforceExamMode
                 ->first()
             : null;
 
-        if ($account && $this->hasCompletedRequiredExams($account)) {
-            $request->session()->forget('exam_mode');
-            return $next($request);
-        }
-
         $attempt = $account
             ? ExamAttempt::where('account_id', $account->id)
                 ->whereIn('status', ['in_progress', 'suspended'])
@@ -41,7 +36,7 @@ class EnforceExamMode
         if (!$attempt && $account) {
             $registration = $account?->registration;
             if ($registration && !$this->eligibility->missingRequirements($registration)) {
-                $types = $this->requiredExamTypes($registration->form_data['major'] ?? null);
+                $types = Exam::typesForMajor($registration->form_data['major'] ?? null);
                 $inExamWindow = Exam::whereIn('type', $types)
                     ->where('published', true)
                     ->whereHas('questions')
@@ -49,6 +44,10 @@ class EnforceExamMode
                     ->whereNotNull('ends_at')
                     ->where('starts_at', '<=', now())
                     ->where('ends_at', '>=', now())
+                    // Ujian yang sudah selesai atau dihentikan sistem tidak lagi mengunci portal.
+                    ->whereDoesntHave('attempts', fn ($query) => $query
+                        ->where('account_id', $account->id)
+                        ->whereIn('status', ['submitted', 'terminated']))
                     ->exists();
             }
         }
@@ -76,31 +75,4 @@ class EnforceExamMode
                 ->with('warning', 'Jadwal ujian Anda sedang dibuka. Portal dibatasi ke fitur ujian.');
     }
 
-    private function hasCompletedRequiredExams(PpdbAccount $account): bool
-    {
-        $types = $this->requiredExamTypes($account->registration?->form_data['major'] ?? null);
-        if (!$types) {
-            return false;
-        }
-
-        $exams = Exam::whereIn('type', $types)->get();
-        if ($exams->count() !== count($types)) {
-            return false;
-        }
-
-        return $exams->every(fn (Exam $exam) => ExamAttempt::where('exam_id', $exam->id)
-            ->where('account_id', $account->id)
-            ->where('status', 'submitted')
-            ->exists());
-    }
-
-    private function requiredExamTypes(?string $major): array
-    {
-        return match ($major) {
-            'reguler', 'tahfidz' => ['general'],
-            'bahasa' => ['general', 'language'],
-            'ict' => ['general', 'ict'],
-            default => [],
-        };
-    }
 }

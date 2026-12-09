@@ -9,7 +9,7 @@
         <p class="mb-0 text-secondary">Tes ditentukan otomatis berdasarkan jurusan. Jawaban tersimpan saat Anda memilih jawaban. Timer tetap berjalan jika koneksi terputus.</p>
     </div>
     <div class="alert alert-warning">
-        Jika Anda meninggalkan halaman ujian, sesi akan ditangguhkan. Setelah lebih dari tiga pelanggaran, ujian dihentikan oleh sistem. Deteksi browser memiliki keterbatasan dan tidak dapat mencegah semua cara keluar dari situs.
+        Jika Anda meninggalkan halaman ujian lebih dari 5 detik (termasuk layar HP terkunci atau pindah aplikasi), sesi akan ditangguhkan. Setelah lebih dari tiga pelanggaran, ujian dihentikan oleh sistem. Deteksi browser memiliki keterbatasan dan tidak dapat mencegah semua cara keluar dari situs.
     </div>
 
     @if(session('success') || session('warning') || session('info'))
@@ -62,12 +62,19 @@
                                     <span class="badge bg-secondary">{{ $statusLabels[$attempt->status] ?? 'Status tidak diketahui' }}</span>
                                     @if($exam->results_released && $attempt->score !== null)
                                         <span class="ms-2 fw-semibold">Nilai: {{ number_format((float)$attempt->score, 2) }}</span>
+                                        @if($exam->subjectScores)
+                                            <ul class="list-unstyled small mt-2 mb-0">
+                                                @foreach($exam->subjectScores as $subject => $result)
+                                                    <li>{{ $subject }}: <strong>{{ number_format($result['score'], 0) }}</strong></li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
                                     @else
                                         <span class="ms-2 text-muted small">Hasil menunggu pengumuman panitia.</span>
                                     @endif
                                 @endif
                             @elseif($isOpen)
-                                <form method="POST" action="{{ route('exams.start', $exam) }}" onsubmit="return confirm('Ujian hanya dapat diikuti satu kali. Timer terus berjalan setelah dimulai. Meninggalkan halaman akan menangguhkan ujian; pelanggaran keempat menghentikan ujian. Mulai sekarang?');">
+                                <form method="POST" action="{{ route('exams.start', $exam) }}" onsubmit="return confirm('Ujian hanya dapat diikuti satu kali. Timer terus berjalan setelah dimulai. Meninggalkan halaman lebih dari 5 detik akan menangguhkan ujian; pelanggaran keempat menghentikan ujian. Mulai sekarang?');">
                                     @csrf
                                     <button class="btn btn-primary" type="submit">Mulai Ujian</button>
                                 </form>

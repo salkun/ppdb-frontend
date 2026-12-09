@@ -456,7 +456,7 @@
                     </div>
                 </div>
                 @if(!empty($paymentProof))
-                    <a href="{{ ppdb_proof_url($paymentProof, $backendUrl ?? null) }}" target="_blank" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:8px 14px;background:#fff;border:1px solid rgba(22,163,74,0.3);border-radius:10px;font-size:12px;font-weight:700;color:var(--lp-green);text-decoration:none;">
+                    <a href="{{ ppdb_proof_url($paymentProof) }}" target="_blank" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:8px 14px;background:#fff;border:1px solid rgba(22,163,74,0.3);border-radius:10px;font-size:12px;font-weight:700;color:var(--lp-green);text-decoration:none;">
                         <span class="material-symbols-outlined" style="font-size:16px;">visibility</span> Lihat Bukti
                     </a>
                 @endif
@@ -472,7 +472,7 @@
                     </div>
                 </div>
                 @if(!empty($paymentProof))
-                    <a href="{{ ppdb_proof_url($paymentProof, $backendUrl ?? null) }}" target="_blank" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:8px 14px;background:#fff;border:1px solid rgba(234,179,8,0.4);border-radius:10px;font-size:12px;font-weight:700;color:var(--lp-yellow-dark);text-decoration:none;">
+                    <a href="{{ ppdb_proof_url($paymentProof) }}" target="_blank" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:8px 14px;background:#fff;border:1px solid rgba(234,179,8,0.4);border-radius:10px;font-size:12px;font-weight:700;color:var(--lp-yellow-dark);text-decoration:none;">
                         <span class="material-symbols-outlined" style="font-size:16px;">visibility</span> Lihat Bukti
                     </a>
                 @endif

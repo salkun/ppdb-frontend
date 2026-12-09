@@ -1,7 +1,7 @@
 # Portal PPDB Online SMPS 2 Al-Muhajirin Purwakarta
 
 <p align="center">
-  <img src="public/logo/logo.png" alt="Logo SMPS2 Al-Muhajirin" width="120" style="margin-bottom:10px;">
+  <img src="public/logo/logo-5.png" alt="Logo SMPS2 Al-Muhajirin" width="120" style="margin-bottom:10px;">
   <br>
   <strong>Tahun Pelajaran 2027–2028</strong>
   <br>
@@ -14,10 +14,9 @@
 
 Aplikasi **PPDB Online SMPS 2 Al-Muhajirin Purwakarta** adalah portal admisi mandiri berbasis web yang melayani seluruh siklus pendaftaran calon santri baru: mulai dari registrasi akun, pemilihan peminatan (Reguler, Bahasa, Tahfidz, ICT), pembayaran biaya pendaftaran (Transfer Bank Mandiri & Tunai di Loket TU), unggah berkas persyaratan digital (KK, Akta, NISN, Pas Foto), pengisian biodata terpadu standar Dapodik/SIAKAD, verifikasi panitia, hingga pencetakan **Kartu Tes Peserta standar ukuran A6**.
 
-Aplikasi ini beroperasi dengan model **Hybrid Architecture**:
+Aplikasi ini berdiri sendiri:
 1. **Lokal MySQL Database**: Menyimpan data pendaftar secara cepat, tangguh, dan independen di server hosting lokal.
-2. **FastAPI Backend Consumer**: Mengonsumsi dan menyinkronkan data pendaftar yang diterima ke Master Data SIAKAD Pusat secara *one-click* atau *background cron job*.
-3. **Telegram Bot Notification**: Mengirim notifikasi otomatis ke grup Telegram panitia saat ada calon santri yang mengunggah berkas bukti pembayaran.
+2. **Telegram Bot Notification**: Mengirim notifikasi otomatis ke grup Telegram panitia saat ada calon santri yang mengunggah berkas bukti pembayaran.
 
 ---
 
@@ -34,12 +33,11 @@ Aplikasi ini beroperasi dengan model **Hybrid Architecture**:
 - **Cetak Kartu Peserta Tes (A6)**: Menampilkan data pokok, nomor registrasi, jadwal ujian, kop resmi sekolah, serta **Pas Foto 3×4 calon siswa** yang telah disesuaikan dengan proporsi cetak standar kertas A6.
 
 ### 🛡️ Portal Admin PPDB (Panitia & Tata Usaha)
-- **Dashboard Monitoring Real-Time**: Statistik calon santri, status verifikasi berkas, penerimaan, dan status sinkronisasi.
+- **Dashboard Monitoring Real-Time**: Statistik calon santri, status verifikasi berkas, dan penerimaan.
 - **Verifikasi Pembayaran Satu Klik**: Menyetujui (*approve*) atau menolak (*reject*) bukti pembayaran calon santri dengan catatan panitia.
 - **Manajemen Berkas Digital**: Pratinjau (*preview*) foto/PDF bukti bayar dan berkas identitas calon santri secara langsung.
 - **Manajemen Akun Calon Siswa**: Tambah akun baru, edit data, hapus, ekspor data, dan impor akun massal via template Excel.
 - **Penerimaan Calon Siswa**: Menyetujui kelulusan seleksi calon santri baru.
-- **Sinkronisasi Master Data API**: Tombol *One-Click Bulk Sync* untuk mengirim data siswa yang belum tersinkron ke API backend SIAKAD.
 
 ---
 
@@ -223,23 +221,6 @@ php artisan ppdb:telegram-webhook --info
 
 # Hapus Webhook aktif
 php artisan ppdb:telegram-webhook --delete
-```
-
----
-
-## 🔄 Perintah Background Task & Sinkronisasi API
-
-Untuk menyinkronkan data pendaftar lokal ke FastAPI backend secara terjadwal:
-```bash
-# Sinkronkan data pending ke backend
-php artisan ppdb:sync-to-api
-
-# Mode dry-run (hanya melihat antrean tanpa mengirim)
-php artisan ppdb:sync-to-api --dry-run
-```
-Pada cPanel, Anda dapat memasukkan perintah ini ke menu **Cron Jobs**:
-```bash
-/usr/local/bin/php /home/username/ppdb-core/artisan ppdb:sync-to-api >> /dev/null 2>&1
 ```
 
 ---

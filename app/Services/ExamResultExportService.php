@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Exam;
+use App\Models\ExamQuestion;
 use Illuminate\Support\Str;
 use ZipArchive;
 
@@ -10,16 +11,34 @@ class ExamResultExportService
 {
     public function generateXlsx(Exam $exam): string
     {
+        $questions = $exam->questions()->get(['id', 'position', 'subject', 'correct_option']);
+        [$scale, $academic] = $questions->partition(fn ($question) => $question->isScale());
+        $subjects = $academic->pluck('subject')->filter()->unique()->values()->all();
+        $aspects = $scale->pluck('subject')->unique()
+            ->map(fn ($subject) => trim(substr($subject, strlen(ExamQuestion::SCALE_PREFIX))))
+            ->values()->all();
+
         $headers = ['No', 'Nama Siswa', 'Email', 'Nomor HP', 'Jurusan', 'Tes', 'Status', 'Nilai', 'Pelanggaran', 'Mulai', 'Selesai'];
+        foreach ($subjects as $subject) {
+            $headers[] = "Nilai {$subject}";
+        }
+        if ($aspects) {
+            array_push($headers, 'Kesiapan: Skor Total', 'Kesiapan: Rata-rata', 'Kesiapan: Kategori', 'Kesiapan: Kesimpulan');
+            foreach ($aspects as $aspect) {
+                array_push($headers, "{$aspect}: Skor", "{$aspect}: Kategori");
+            }
+        }
+
+        $scoring = app(ExamScoring::class);
         $rows = $exam->attempts()
             ->with('account.registration')
             ->orderBy('started_at')
             ->get()
-            ->map(function ($attempt, $index) use ($exam) {
+            ->map(function ($attempt, $index) use ($exam, $questions, $subjects, $aspects, $scoring) {
                 $account = $attempt->account;
                 $major = $account?->registration?->form_data['major'] ?? '';
 
-                return [
+                $row = [
                     $index + 1,
                     $account?->full_name ?? $attempt->account_id,
                     $account?->email ?? '',
@@ -44,6 +63,31 @@ class ExamResultExportService
                     $attempt->started_at?->format('d/m/Y H:i:s') ?? '',
                     $attempt->completed_at?->format('d/m/Y H:i:s') ?? '',
                 ];
+
+                // Rincian hanya untuk sesi yang sudah berakhir.
+                $summary = in_array($attempt->status, ['submitted', 'terminated'], true)
+                    ? $scoring->summarize($questions, $attempt)
+                    : null;
+                foreach ($subjects as $subject) {
+                    $score = $summary['subjects'][$subject]['score'] ?? null;
+                    $row[] = $score === null ? '' : number_format($score, 2, '.', '');
+                }
+                if ($aspects) {
+                    $readiness = $summary['readiness'] ?? null;
+                    array_push(
+                        $row,
+                        $readiness['total'] ?? '',
+                        isset($readiness['average']) ? number_format($readiness['average'], 2, '.', '') : '',
+                        !$readiness ? '' : ($readiness['category'] ?? "Belum lengkap ({$readiness['answered']}/{$readiness['items']})"),
+                        $readiness['narrative'] ?? ''
+                    );
+                    foreach ($aspects as $aspect) {
+                        $result = $readiness['aspects'][$aspect] ?? null;
+                        array_push($row, $result['score'] ?? '', !$result ? '' : ($result['category'] ?? 'Belum lengkap'));
+                    }
+                }
+
+                return $row;
             })
             ->all();
 

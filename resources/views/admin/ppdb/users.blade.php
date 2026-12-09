@@ -185,13 +185,6 @@
 
         <!-- Tombol Tambah & Import User -->
         <div class="col-lg-5 d-flex justify-content-lg-end gap-2 flex-wrap">
-            <form action="{{ route('admin.ppdb.sync') }}" method="POST" class="d-inline mb-0">
-                @csrf
-                <button type="submit" class="btn btn-success fw-semibold d-inline-flex align-items-center gap-1 shadow-sm px-3" onclick="return confirm('Kirim seluruh data lokal yang belum tersinkron ke Master Data API?')">
-                    <span class="material-symbols-outlined" style="font-size:18px;">sync</span>
-                    <span>Sinkron ke Master API</span>
-                </button>
-            </form>
             <button type="button" 
                     class="btn btn-outline-success fw-semibold d-inline-flex align-items-center gap-1 shadow-sm px-3" 
                     data-bs-toggle="modal" 
@@ -232,7 +225,6 @@
                     <th style="min-width: 150px;">Kontak WhatsApp</th>
                     <th style="min-width: 130px;">Status Bayar</th>
                     <th style="min-width: 110px;">Formulir</th>
-                    <th style="min-width: 110px;">Sync Master</th>
                     <th style="min-width: 130px;">Terdaftar</th>
                     <th style="width: 140px; text-align: right;" class="pe-3 pe-md-4">Aksi</th>
                 </tr>
@@ -316,24 +308,6 @@
                             @endif
                         </td>
                         <td>
-                            @if(($u['sync_status'] ?? 'pending') === 'synced')
-                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 d-inline-flex align-items-center gap-1">
-                                    <span class="material-symbols-outlined" style="font-size:14px;">cloud_done</span>
-                                    <span>Tersinkron</span>
-                                </span>
-                            @elseif(($u['sync_status'] ?? 'pending') === 'failed')
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 d-inline-flex align-items-center gap-1" title="Gagal terhubung ke API">
-                                    <span class="material-symbols-outlined" style="font-size:14px;">error</span>
-                                    <span>Gagal</span>
-                                </span>
-                            @else
-                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1 d-inline-flex align-items-center gap-1" title="Tersimpan di MySQL lokal, siap dikirim ke Master API">
-                                    <span class="material-symbols-outlined" style="font-size:14px;">schedule</span>
-                                    <span>Pending</span>
-                                </span>
-                            @endif
-                        </td>
-                        <td>
                             <div class="text-dark small">{{ date('d M Y', strtotime($u['created_at'])) }}</div>
                             <span class="text-muted" style="font-size: 11px;">{{ date('H:i', strtotime($u['created_at'])) }} WIB</span>
                         </td>
@@ -344,15 +318,16 @@
                                         class="btn btn-sm btn-outline-primary p-1 d-inline-flex align-items-center justify-content-center" 
                                         style="width: 32px; height: 32px;"
                                         title="Edit Akun User"
-                                        onclick="openEditUserModal({
-                                            id: '{{ $u['registration_id'] }}',
-                                            name: '{{ addslashes($u['full_name']) }}',
-                                            email: '{{ addslashes($u['email']) }}',
-                                            nik: '{{ addslashes($u['nik']) }}',
-                                            phone: '{{ addslashes($u['phone'] ?? '') }}',
-                                            payment: '{{ $u['payment_status'] }}',
-                                            payment_amount: '{{ isset($u['payment_amount']) && $u['payment_amount'] !== '' && $u['payment_amount'] !== null ? (int)$u['payment_amount'] : 400000 }}'
-                                        })">
+                                        data-user="{{ json_encode([
+                                            'id' => (string) $u['registration_id'],
+                                            'name' => (string) $u['full_name'],
+                                            'email' => (string) $u['email'],
+                                            'nik' => (string) $u['nik'],
+                                            'phone' => (string) ($u['phone'] ?? ''),
+                                            'payment' => (string) $u['payment_status'],
+                                            'payment_amount' => (string) (isset($u['payment_amount']) && $u['payment_amount'] !== '' ? (int) $u['payment_amount'] : 400000),
+                                        ]) }}"
+                                        onclick="openEditUserModal(JSON.parse(this.dataset.user))">
                                     <span class="material-symbols-outlined" style="font-size:17px;">edit</span>
                                 </button>
 
@@ -372,7 +347,10 @@
                                             class="btn btn-sm btn-outline-danger p-1 d-inline-flex align-items-center justify-content-center" 
                                             style="width: 32px; height: 32px;"
                                             title="Hapus Akun User"
-                                            onclick="openDeleteUserModal('{{ $u['registration_id'] }}', '{{ addslashes($u['full_name']) }}', '{{ addslashes($u['email']) }}')">
+                                            data-id="{{ $u['registration_id'] }}"
+                                            data-name="{{ $u['full_name'] }}"
+                                            data-email="{{ $u['email'] }}"
+                                            onclick="openDeleteUserModal(this.dataset.id, this.dataset.name, this.dataset.email)">
                                         <span class="material-symbols-outlined" style="font-size:17px;">delete</span>
                                     </button>
                                 @endif
@@ -381,7 +359,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" class="text-center py-5 text-muted">
+                        <td colspan="8" class="text-center py-5 text-muted">
                             <span class="material-symbols-outlined text-secondary mb-2" style="font-size: 42px;">person_search</span>
                             <h6 class="fw-bold text-dark mb-1">Data Akun Tidak Ditemukan</h6>
                             <p class="small text-muted mb-3">Tidak ada akun calon siswa yang sesuai dengan filter atau kata kunci pencarian Anda.</p>

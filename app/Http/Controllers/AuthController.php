@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\InteractsWithFastApi;
 use App\Models\PpdbAccount;
 use App\Models\PpdbRegistration;
 use Illuminate\Http\Request;
@@ -11,8 +10,6 @@ use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
-    use InteractsWithFastApi;
-
     /**
      * Show registration page.
      */
@@ -48,7 +45,6 @@ class AuthController extends Controller
                     'full_name' => $request->full_name,
                     'phone' => $request->phone,
                     'password' => Hash::make($request->password),
-                    'sync_status' => 'pending',
                 ]);
             } else {
                 $account = PpdbAccount::create([
@@ -56,8 +52,6 @@ class AuthController extends Controller
                     'email' => $request->email,
                     'phone' => $request->phone,
                     'password' => Hash::make($request->password),
-                    'sync_status' => 'pending',
-                    'sync_message' => 'Akun baru dibuat secara mandiri oleh calon siswa',
                 ]);
             }
 
@@ -75,28 +69,7 @@ class AuthController extends Controller
                             'mobile_number' => $request->phone,
                         ],
                     ],
-                    'sync_status' => 'pending',
-                    'sync_message' => 'Registrasi baru belum diverifikasi',
                 ]);
-            }
-
-            // 3. Coba kirimkan ke backend FastAPI jika sedang terhubung
-            try {
-                $response = $this->httpClient()->post($this->backendUrl() . '/api/ppdb/register-account', [
-                    'full_name' => $request->full_name,
-                    'email' => $request->email,
-                    'phone' => $request->phone,
-                    'password' => $request->password,
-                ]);
-
-                if ($response->successful()) {
-                    $body = $response->json();
-                    if (!empty($body['id'])) {
-                        $account->markSynced($body['id'], 'Tersinkron saat registrasi mandiri');
-                    }
-                }
-            } catch (\Throwable $apiEx) {
-                Log::info('PPDB Register: Remote API currently unreachable, saved locally. Note: ' . $apiEx->getMessage());
             }
 
             return redirect()->route('login')->with('success', 'Akun pendaftaran berhasil dibuat! Silakan masuk menggunakan email dan password Anda.');
@@ -120,7 +93,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Process login: Hybrid Authentication (Online API JWT + Local MySQL Fallback).
+     * Login calon siswa dari database lokal.
      */
     public function login(Request $request)
     {
@@ -134,65 +107,7 @@ class AuthController extends Controller
         ]);
 
         try {
-            // 1. Coba login ke API backend terlebih dahulu (untuk dapat JWT token dan mock test)
-            try {
-                $response = $this->httpClient()->post($this->backendUrl() . '/api/ppdb/login', [
-                    'email' => $request->email,
-                    'password' => $request->password,
-                ]);
-
-                if ($response->successful()) {
-                    $data = $response->json();
-                    $token = $data['access_token'] ?? null;
-                    $remoteAccId = $data['account_id'] ?? null;
-
-                    // Buat atau perbarui akun lokal
-                    $account = PpdbAccount::where('email', $data['email'] ?? $request->email)->first();
-                    if (!$account) {
-                        $account = PpdbAccount::create([
-                            'nik' => $data['nik'] ?? null,
-                            'full_name' => $data['full_name'] ?? 'Calon Siswa',
-                            'email' => $data['email'] ?? $request->email,
-                            'password' => Hash::make($request->password),
-                            'remote_id' => $remoteAccId,
-                            'sync_status' => 'synced',
-                            'last_synced_at' => now(),
-                        ]);
-
-                        PpdbRegistration::create([
-                            'account_id' => $account->id,
-                            'payment_status' => 'unpaid',
-                            'payment_amount' => 400000.0,
-                            'registration_status' => 'pending',
-                            'remote_id' => null,
-                            'sync_status' => 'pending',
-                        ]);
-                    } else {
-                        $account->update([
-                            'password' => Hash::make($request->password),
-                            'remote_id' => $remoteAccId ?: $account->remote_id,
-                            'sync_status' => 'synced',
-                            'last_synced_at' => now(),
-                        ]);
-                    }
-
-                    session([
-                        'api_token' => $token ?: ('local_auth_' . $account->id),
-                        'account_id' => $account->id,
-                        'full_name' => $data['full_name'] ?? $account->full_name,
-                        'email' => $data['email'] ?? $account->email,
-                        'nik' => $data['nik'] ?? $account->nik,
-                    ]);
-
-                    return redirect()->route('dashboard')
-                        ->with('success', 'Selamat datang kembali, ' . ($data['full_name'] ?? $account->full_name) . '!')
-                        ->with('show_announcement_popup', true);
-                }
-            } catch (\Throwable $apiEx) {
-                Log::info('PPDB Login API note: ' . $apiEx->getMessage());
-            }
-
-            // 2. Offline Mode: Validasi kredensial langsung terhadap database MySQL lokal
+            // Validasi kredensial terhadap database lokal
             $localAccount = PpdbAccount::with('registration')
                 ->where('email', $request->email)
                 ->first();
@@ -204,7 +119,6 @@ class AuthController extends Controller
                         'payment_status' => 'unpaid',
                         'payment_amount' => 400000.0,
                         'registration_status' => 'pending',
-                        'sync_status' => 'pending',
                     ]);
                     $localAccount->load('registration');
                 }

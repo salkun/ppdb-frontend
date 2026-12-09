@@ -94,7 +94,7 @@
             <span>Hapus</span>
         </button>
         @if($rStatus !== 'accepted' && $pStatus === 'paid' && $hasForm)
-            <form action="{{ route('admin.ppdb.accept', $registration['id']) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menerima calon siswa ini? Seluruh data akan dimigrasikan permanen ke sistem sekolah.');" style="margin:0;">
+            <form action="{{ route('admin.ppdb.accept', $registration['id']) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menerima calon siswa ini?');" style="margin:0;">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1">
                     <span class="material-symbols-outlined" style="font-size:18px;">verified</span>
@@ -231,7 +231,7 @@
                                 $ext = pathinfo($paymentProof, PATHINFO_EXTENSION);
                             @endphp
                             @if(in_array(strtolower($ext), ['jpg', 'jpeg', 'png', 'webp']))
-                                <img src="{{ ppdb_proof_url($paymentProof, $backendUrl) }}" 
+                                <img src="{{ ppdb_proof_url($paymentProof) }}" 
                                      alt="Bukti Pembayaran" 
                                      class="img-fluid rounded mb-2 border cursor-pointer"
                                      style="max-height: 180px; object-fit: contain; cursor: pointer;"
@@ -244,7 +244,7 @@
                                 </div>
                             @endif
                             <div>
-                                <a href="{{ ppdb_proof_url($paymentProof, $backendUrl) }}" target="_blank" class="btn btn-sm btn-outline-primary w-100 py-1" style="font-size: 12px;">
+                                <a href="{{ ppdb_proof_url($paymentProof) }}" target="_blank" class="btn btn-sm btn-outline-primary w-100 py-1" style="font-size: 12px;">
                                     Buka Ukuran Penuh &rarr;
                                 </a>
                             </div>
@@ -261,7 +261,7 @@
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                                     </div>
                                     <div class="modal-body p-3 text-center bg-light">
-                                        <img src="{{ ppdb_proof_url($paymentProof, $backendUrl) }}" alt="Bukti Pembayaran" class="img-fluid rounded shadow-sm" style="max-height: 75vh;">
+                                        <img src="{{ ppdb_proof_url($paymentProof) }}" alt="Bukti Pembayaran" class="img-fluid rounded shadow-sm" style="max-height: 75vh;">
                                     </div>
                                 </div>
                             </div>
@@ -307,7 +307,7 @@
 
         <!-- Panel: Kelengkapan Berkas Persyaratan Siswa -->
         @php
-            $docInfo = ppdb_get_student_documents($registration, $backendUrl);
+            $docInfo = ppdb_get_student_documents($registration);
             $docItems = $docInfo['items'];
             $uploadedDocsCount = $docInfo['uploaded_count'];
         @endphp
@@ -328,7 +328,7 @@
                         <span class="fw-bold {{ $uploadedDocsCount >= 4 ? 'text-success' : 'text-warning' }}">{{ round(($uploadedDocsCount / 4) * 100) }}%</span>
                     </div>
                     <div class="progress" style="height: 6px;">
-                        <div class="progress-bar {{ $uploadedDocsCount >= 4 ? 'bg-success' : 'bg-warning' }}" role="progressbar" style="width: {{ ($uploadedDocsCount / 4) * 100 }}%"></div>
+                        <div class="progress-bar {{ $uploadedDocsCount >= 4 ? 'bg-success' : 'bg-warning' }}" role="progressbar" @style(['width: ' . (($uploadedDocsCount / 4) * 100) . '%'])></div>
                     </div>
                 </div>
 
@@ -1024,7 +1024,7 @@
 
                                     <div class="d-flex flex-wrap align-items-center gap-2">
                                         @if($uploadedDocsCount > 0)
-                                            <form action="{{ route('admin.ppdb.documents.delete', ['id' => $registration['id'], 'documentType' => 'all']) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin MENGHAPUS SEMUA 4 BERKAS PERSYARATAN (KK, Akta, NISN, Pas Foto) untuk {{ addslashes($name) }}?\n\nPerhatian:\n- Bukti transfer pembayaran dan data formulir tetap AMAN tersimpan.\n- Seluruh 4 berkas persyaratan akan dikosongkan agar siswa dapat mengunggah ulang.')">
+                                            <form action="{{ route('admin.ppdb.documents.delete', ['id' => $registration['id'], 'documentType' => 'all']) }}" method="POST" class="d-inline" data-confirm="Apakah Anda yakin ingin MENGHAPUS SEMUA 4 BERKAS PERSYARATAN (KK, Akta, NISN, Pas Foto) untuk {{ $name }}?&#10;&#10;Perhatian:&#10;- Bukti transfer pembayaran dan data formulir tetap AMAN tersimpan.&#10;- Seluruh 4 berkas persyaratan akan dikosongkan agar siswa dapat mengunggah ulang." onsubmit="return confirm(this.dataset.confirm)">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-outline-danger fw-semibold d-inline-flex align-items-center gap-1 shadow-sm" title="Hapus seluruh 4 berkas persyaratan siswa ini sekaligus">
@@ -1137,7 +1137,7 @@
                                                         @endif
 
                                                         @if($dKey !== 'bukti_bayar')
-                                                            <form action="{{ route('admin.ppdb.documents.delete', ['id' => $registration['id'], 'documentType' => $dKey]) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus berkas {{ $d['label'] }} untuk {{ addslashes($name) }}? Berkas ini akan dikosongkan agar siswa dapat mengunggah ulang.')">
+                                                            <form action="{{ route('admin.ppdb.documents.delete', ['id' => $registration['id'], 'documentType' => $dKey]) }}" method="POST" class="d-inline" data-confirm="Apakah Anda yakin ingin menghapus berkas {{ $d['label'] }} untuk {{ $name }}? Berkas ini akan dikosongkan agar siswa dapat mengunggah ulang." onsubmit="return confirm(this.dataset.confirm)">
                                                                 @csrf
                                                                 @method('DELETE')
                                                                 <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2 d-inline-flex align-items-center gap-1" style="font-size: 11.5px;" title="Hapus berkas ini agar siswa bisa upload ulang">

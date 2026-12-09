@@ -3,13 +3,12 @@
 if (!function_exists('ppdb_proof_url')) {
     /**
      * Generate the correct public URL for payment proof images.
-     * Cek keberadaan file di penyimpanan lokal Laravel sebelum fallback ke API remote.
+     * Cek keberadaan file di penyimpanan lokal Laravel.
      *
      * @param string|null $path
-     * @param string|null $backendUrl
      * @return string
      */
-    function ppdb_proof_url(?string $path, ?string $backendUrl = null): string
+    function ppdb_proof_url(?string $path): string
     {
         if (empty($path)) {
             return '';
@@ -53,13 +52,21 @@ if (!function_exists('ppdb_proof_url')) {
             return asset($cleanPath);
         }
 
-        // 5. Fallback ke remote backend URL jika ada (khusus backend resmi non-localhost)
-        $baseBackend = $backendUrl ?: config('ppdb.api_url');
-        if (!empty($baseBackend) && !str_contains($baseBackend, '127.0.0.1') && !str_contains($baseBackend, 'localhost')) {
-            return rtrim($baseBackend, '/') . '/' . $cleanPath;
-        }
-
         return asset($cleanPath);
+    }
+}
+
+if (!function_exists('ppdb_can_print_test_card')) {
+    /**
+     * Kartu tes tersedia setelah pembayaran lunas serta NIK dan jurusan terisi.
+     */
+    function ppdb_can_print_test_card(array $registration): bool
+    {
+        $form = $registration['form_data'] ?? [];
+
+        return ($registration['payment_status'] ?? '') === 'paid'
+            && !empty($form['nik'])
+            && !empty($form['major']);
     }
 }
 
@@ -68,12 +75,11 @@ if (!function_exists('ppdb_doc_url')) {
      * Generate the correct public URL for student uploaded documents (KK, Akta, NISN, Foto).
      *
      * @param string|null $path
-     * @param string|null $backendUrl
      * @return string
      */
-    function ppdb_doc_url(?string $path, ?string $backendUrl = null): string
+    function ppdb_doc_url(?string $path): string
     {
-        return ppdb_proof_url($path, $backendUrl);
+        return ppdb_proof_url($path);
     }
 }
 
@@ -135,10 +141,9 @@ if (!function_exists('ppdb_get_student_documents')) {
      * Helper terpadu untuk mengambil data dan status berkas dokumen persyaratan calon siswa.
      *
      * @param array|\App\Models\PpdbRegistration $reg
-     * @param string|null $backendUrl
      * @return array
      */
-    function ppdb_get_student_documents($reg, ?string $backendUrl = null): array
+    function ppdb_get_student_documents($reg): array
     {
         $formData = is_array($reg) ? ($reg['form_data'] ?? []) : ($reg->form_data ?? []);
         if (!is_array($formData)) {
@@ -164,7 +169,7 @@ if (!function_exists('ppdb_get_student_documents')) {
                 'code' => 'kk',
                 'label' => 'Kartu Keluarga (KK)',
                 'path' => $kk,
-                'url' => ppdb_doc_url($kk, $backendUrl),
+                'url' => ppdb_doc_url($kk),
                 'has_file' => !empty($kk),
                 'physically_exists' => !empty($kk) && ppdb_file_physically_exists($kk),
                 'is_missing' => !empty($kk) && !ppdb_file_physically_exists($kk),
@@ -175,7 +180,7 @@ if (!function_exists('ppdb_get_student_documents')) {
                 'code' => 'akta',
                 'label' => 'Akta Kelahiran',
                 'path' => $akta,
-                'url' => ppdb_doc_url($akta, $backendUrl),
+                'url' => ppdb_doc_url($akta),
                 'has_file' => !empty($akta),
                 'physically_exists' => !empty($akta) && ppdb_file_physically_exists($akta),
                 'is_missing' => !empty($akta) && !ppdb_file_physically_exists($akta),
@@ -186,7 +191,7 @@ if (!function_exists('ppdb_get_student_documents')) {
                 'code' => 'nisn',
                 'label' => 'Kartu / Bukti NISN',
                 'path' => $nisn,
-                'url' => ppdb_doc_url($nisn, $backendUrl),
+                'url' => ppdb_doc_url($nisn),
                 'has_file' => !empty($nisn),
                 'physically_exists' => !empty($nisn) && ppdb_file_physically_exists($nisn),
                 'is_missing' => !empty($nisn) && !ppdb_file_physically_exists($nisn),
@@ -197,7 +202,7 @@ if (!function_exists('ppdb_get_student_documents')) {
                 'code' => 'foto',
                 'label' => 'Pas Foto 3x4',
                 'path' => $foto,
-                'url' => ppdb_doc_url($foto, $backendUrl),
+                'url' => ppdb_doc_url($foto),
                 'has_file' => !empty($foto),
                 'physically_exists' => !empty($foto) && ppdb_file_physically_exists($foto),
                 'is_missing' => !empty($foto) && !ppdb_file_physically_exists($foto),
@@ -208,7 +213,7 @@ if (!function_exists('ppdb_get_student_documents')) {
                 'code' => 'bukti_bayar',
                 'label' => ($payMethod === 'cash') ? 'Kuitansi Pembayaran Tunai (Cash)' : 'Bukti Transfer Pembayaran (TF)',
                 'path' => $paymentProof,
-                'url' => ppdb_proof_url($paymentProof, $backendUrl),
+                'url' => ppdb_proof_url($paymentProof),
                 'has_file' => !empty($paymentProof),
                 'physically_exists' => !empty($paymentProof) && ppdb_file_physically_exists($paymentProof),
                 'is_missing' => !empty($paymentProof) && !ppdb_file_physically_exists($paymentProof),

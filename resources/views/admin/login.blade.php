@@ -290,12 +290,12 @@
 
         <div class="text-center mb-4">
             <div class="adm-brand-icon">
-                <img src="{{ asset('logo/logo.png') }}" alt="Logo SMPS2 Al-Muhajirin">
+                <img src="{{ asset('logo/logo-5.png') }}" alt="Logo SMPS2 Al-Muhajirin">
             </div>
             <div>
                 <span class="adm-status-badge">
                     <span class="adm-status-dot"></span>
-                    PANEL OPERATOR SIAKAD &amp; SPMB
+                    PANEL OPERATOR SPMB
                 </span>
             </div>
             <h1 class="adm-title">SMPS2 Al-Muhajirin</h1>

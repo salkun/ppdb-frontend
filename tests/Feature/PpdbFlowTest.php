@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use Tests\TestCase;
+use Tests\Concerns\SeedsRegistrations;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\File;
 use App\Support\AnnouncementSetting;
@@ -10,6 +12,9 @@ use Illuminate\Http\UploadedFile;
 
 class PpdbFlowTest extends TestCase
 {
+    use DatabaseTransactions;
+    use SeedsRegistrations;
+
     /**
      * Test public pages accessibility.
      */
@@ -43,20 +48,13 @@ class PpdbFlowTest extends TestCase
     }
 
     /**
-     * Test register saves the student phone number and sends it to the backend.
+     * Test register saves the student phone number locally only.
      */
     public function test_register_creates_account_and_redirects_to_login(): void
     {
         $email = 'ahmad.' . uniqid() . '@example.com';
 
-        Http::fake([
-            '*/api/ppdb/register-account' => Http::response([
-                'id' => 'mock-uuid-1234',
-                'email' => $email,
-                'full_name' => 'Ahmad Fauzi',
-            ], 201),
-        ]);
-
+        Http::fake();
         $response = $this->post('/register', [
             'email' => $email,
             'full_name' => 'Ahmad Fauzi',
@@ -72,11 +70,7 @@ class PpdbFlowTest extends TestCase
         $this->assertSame('081234567890', $account->phone);
         $this->assertSame('081234567890', $account->registration->form_data['contact']['mobile_number']);
 
-        Http::assertSent(function ($request) use ($email) {
-            return $request->url() === config('ppdb.api_url') . '/api/ppdb/register-account'
-                && $request->data()['email'] === $email
-                && $request->data()['phone'] === '081234567890';
-        });
+        Http::assertNothingSent();
     }
 
     /**
@@ -84,14 +78,9 @@ class PpdbFlowTest extends TestCase
      */
     public function test_successful_login_stores_token_in_session(): void
     {
-        Http::fake([
-            '*/api/ppdb/login' => Http::response([
-                'access_token' => 'mocked-jwt-token-xyz',
-                'token_type' => 'bearer',
-                'account_id' => 'mock-uuid-1234',
-                'full_name' => 'Ahmad Fauzi',
-                'email' => 'ahmad@example.com',
-            ], 200),
+        Http::fake();
+        $this->seedRegistration([
+            'account' => ['full_name' => 'Ahmad Fauzi', 'email' => 'ahmad@example.com', 'password' => \Illuminate\Support\Facades\Hash::make('secret123')],
         ]);
 
         $response = $this->post('/login', [
@@ -101,27 +90,26 @@ class PpdbFlowTest extends TestCase
 
         $response->assertRedirect('/dashboard');
         $response->assertSessionHas('show_announcement_popup', true);
-        $this->assertEquals('mocked-jwt-token-xyz', session('api_token'));
+        $this->assertStringStartsWith('local_auth_', session('api_token'));
         $this->assertEquals('Ahmad Fauzi', session('full_name'));
         $this->assertEquals('ahmad@example.com', session('email'));
+        Http::assertNothingSent();
     }
 
     /**
      * Test authenticated dashboard loads with my-registration data.
      */
-    public function test_authenticated_dashboard_renders_with_mocked_backend_data(): void
+    public function test_authenticated_dashboard_renders_local_data(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'mock-reg-id-999',
-                'account_id' => 'mock-uuid-1234',
+                'account_id' => 'mock-uuid-1234', 'account' => ['full_name' => 'Ahmad Fauzi', 'email' => 'ahmad@example.com'],
                 'payment_status' => 'unpaid',
                 'payment_amount' => 0.0,
                 'payment_proof_path' => null,
                 'registration_status' => 'pending',
                 'form_data' => null,
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
@@ -149,16 +137,15 @@ class PpdbFlowTest extends TestCase
                 'message' => "Seleksi dimulai hari Senin.\nHarap hadir tepat waktu.",
             ]);
 
-            Http::fake([
-                '*/api/ppdb/my-registration' => Http::response([
+            $this->seedRegistration([
                     'payment_status' => 'unpaid',
                     'registration_status' => 'pending',
                     'form_data' => null,
-                ], 200),
-            ]);
+                ]);
 
             $response = $this->withSession([
                 'api_token' => 'mocked-jwt-token-xyz',
+                'account_id' => 'mock-uuid-1234',
                 'show_announcement_popup' => true,
             ])->get('/dashboard');
 
@@ -182,8 +169,7 @@ class PpdbFlowTest extends TestCase
      */
     public function test_authenticated_dashboard_shows_completion_banner_when_paid_form_and_docs_completed(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'mock-reg-id-999',
                 'account_id' => 'mock-uuid-1234',
                 'payment_status' => 'paid',
@@ -201,8 +187,7 @@ class PpdbFlowTest extends TestCase
                         'foto' => 'uploads/ppdb_documents/foto.jpg',
                     ],
                 ],
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
@@ -223,17 +208,16 @@ class PpdbFlowTest extends TestCase
      */
     public function test_form_is_locked_if_payment_status_is_unpaid(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'mock-reg-id-999',
                 'payment_status' => 'unpaid',
                 'registration_status' => 'pending',
                 'form_data' => null,
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
         ])->get('/ppdb/form');
 
         $response->assertRedirect('/dashboard');
@@ -245,17 +229,16 @@ class PpdbFlowTest extends TestCase
      */
     public function test_form_is_accessible_when_payment_status_is_paid(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'mock-reg-id-999',
                 'payment_status' => 'paid',
                 'registration_status' => 'pending',
                 'form_data' => null,
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
             'full_name' => 'Ahmad Fauzi',
             'email' => 'ahmad@example.com',
         ])->get('/ppdb/form');
@@ -265,16 +248,10 @@ class PpdbFlowTest extends TestCase
     }
 
     /**
-     * Test form submission sends properly structured nested JSON to PUT /api/ppdb/registration-form.
+     * Test form submission saves properly structured nested data.
      */
-    public function test_submit_form_sends_nested_json_to_backend(): void
+    public function test_submit_form_saves_nested_data_locally(): void
     {
-        Http::fake([
-            '*/api/ppdb/registration-form' => Http::response([
-                'message' => 'Form data saved',
-            ], 200),
-        ]);
-
         $postData = [
             // Tahap 1
             'nik' => '3201012345670001',
@@ -336,31 +313,22 @@ class PpdbFlowTest extends TestCase
             'mother_email' => 'siti.aminah@example.com',
         ];
 
+        $registration = $this->seedRegistration(['payment_status' => 'paid']);
+
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
         ])->post('/ppdb/form', $postData);
 
         $response->assertRedirect('/dashboard');
         $response->assertSessionHas('success');
 
-        // Verify sent payload structure
-        Http::assertSent(function ($request) {
-            $data = $request->data();
-            return $request->url() === config('ppdb.api_url') . '/api/ppdb/registration-form'
-                && $request->method() === 'PUT'
-                && isset($data['identity']['family_card_number'])
-                && isset($data['identity']['birth_order'])
-                && $data['identity']['birth_order'] === 2
-                && isset($data['identity']['siblings_count'])
-                && $data['identity']['siblings_count'] === 3
-                && isset($data['address']['street_address'])
-                && isset($data['contact']['mobile_number'])
-                && isset($data['student_parents'][0]['relationship_type'])
-                && $data['student_parents'][0]['relationship_type'] === 1
-                && ($data['student_parents'][0]['parent']['email'] ?? '') === 'bambang.sudarsono@example.com'
-                && $data['student_parents'][1]['relationship_type'] === 2
-                && ($data['student_parents'][1]['parent']['email'] ?? '') === 'siti.aminah@example.com';
-        });
+        $data = $registration->refresh()->form_data;
+        $this->assertSame(2, $data['identity']['birth_order']);
+        $this->assertSame(3, $data['identity']['siblings_count']);
+        $this->assertSame(1, $data['student_parents'][0]['relationship_type']);
+        $this->assertSame('bambang.sudarsono@example.com', $data['student_parents'][0]['parent']['email']);
+        $this->assertSame('siti.aminah@example.com', $data['student_parents'][1]['parent']['email']);
     }
 
     /**
@@ -370,6 +338,7 @@ class PpdbFlowTest extends TestCase
     {
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
         ])->post('/logout');
 
         $response->assertRedirect('/login');
@@ -381,17 +350,16 @@ class PpdbFlowTest extends TestCase
      */
     public function test_test_card_is_locked_if_unpaid(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'mock-reg-id-999',
                 'payment_status' => 'unpaid',
                 'registration_status' => 'pending',
                 'form_data' => null,
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
         ])->get('/ppdb/test-card');
 
         $response->assertRedirect('/dashboard');
@@ -403,17 +371,16 @@ class PpdbFlowTest extends TestCase
      */
     public function test_test_card_is_locked_if_form_is_empty(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'mock-reg-id-999',
                 'payment_status' => 'paid',
                 'registration_status' => 'pending',
                 'form_data' => null,
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
         ])->get('/ppdb/test-card');
 
         $response->assertRedirect('/dashboard');
@@ -425,8 +392,7 @@ class PpdbFlowTest extends TestCase
      */
     public function test_test_card_renders_when_paid_and_form_filled(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'REG-2026-001',
                 'payment_status' => 'paid',
                 'registration_status' => 'pending',
@@ -442,11 +408,11 @@ class PpdbFlowTest extends TestCase
                         'date_of_birth' => '2008-05-14',
                     ],
                 ],
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
             'full_name' => 'Ahmad Fauzi',
             'email' => 'ahmad@example.com',
         ])->get('/ppdb/test-card');
@@ -465,17 +431,16 @@ class PpdbFlowTest extends TestCase
      */
     public function test_upload_page_is_locked_when_unpaid(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'mock-reg-id-999',
                 'payment_status' => 'unpaid',
                 'registration_status' => 'pending',
                 'form_data' => null,
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
         ])->get('/ppdb/upload-berkas');
 
         $response->assertRedirect('/dashboard');
@@ -487,8 +452,7 @@ class PpdbFlowTest extends TestCase
      */
     public function test_upload_page_renders_when_paid(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'mock-reg-id-999',
                 'payment_status' => 'paid',
                 'registration_status' => 'pending',
@@ -497,11 +461,11 @@ class PpdbFlowTest extends TestCase
                     'nik' => '3201012345670001',
                     'major' => 'reguler',
                 ],
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
         ])->get('/ppdb/upload-berkas');
 
         $response->assertStatus(200);
@@ -514,8 +478,7 @@ class PpdbFlowTest extends TestCase
      */
     public function test_student_can_submit_documents(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'mock-reg-id-999',
                 'payment_status' => 'paid',
                 'registration_status' => 'pending',
@@ -524,17 +487,14 @@ class PpdbFlowTest extends TestCase
                     'nik' => '3201012345670001',
                     'major' => 'reguler',
                 ],
-            ], 200),
-            '*/api/ppdb/registrations/*' => Http::response([
-                'status' => 'success',
-            ], 200),
-        ]);
+            ]);
 
         $kkFile = UploadedFile::fake()->create('kartu_keluarga.jpg', 200, 'image/jpeg');
         $fotoFile = UploadedFile::fake()->create('pas_foto.png', 150, 'image/png');
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
         ])->post('/ppdb/upload-berkas', [
             'kk' => $kkFile,
             'foto' => $fotoFile,
@@ -549,8 +509,7 @@ class PpdbFlowTest extends TestCase
      */
     public function test_upload_validation_rejects_invalid_file_type(): void
     {
-        Http::fake([
-            '*/api/ppdb/my-registration' => Http::response([
+        $this->seedRegistration([
                 'id' => 'mock-reg-id-999',
                 'payment_status' => 'paid',
                 'registration_status' => 'pending',
@@ -559,13 +518,13 @@ class PpdbFlowTest extends TestCase
                     'nik' => '3201012345670001',
                     'major' => 'reguler',
                 ],
-            ], 200),
-        ]);
+            ]);
 
         $invalidFile = UploadedFile::fake()->create('malicious.exe', 100);
 
         $response = $this->withSession([
             'api_token' => 'mocked-jwt-token-xyz',
+            'account_id' => 'mock-uuid-1234',
         ])->post('/ppdb/upload-berkas', [
             'kk' => $invalidFile,
         ]);
@@ -578,10 +537,6 @@ class PpdbFlowTest extends TestCase
      */
     public function test_student_can_upload_payment_proof_via_transfer(): void
     {
-        Http::fake([
-            '*/api/ppdb/upload-payment' => Http::response(['message' => 'Uploaded'], 200),
-        ]);
-
         $email = 'tf_' . uniqid() . '@example.com';
         $account = \App\Models\PpdbAccount::create([
             'email' => $email,
@@ -625,10 +580,6 @@ class PpdbFlowTest extends TestCase
      */
     public function test_student_can_upload_payment_proof_via_cash(): void
     {
-        Http::fake([
-            '*/api/ppdb/upload-payment' => Http::response(['message' => 'Uploaded'], 200),
-        ]);
-
         $email = 'cash_' . uniqid() . '@example.com';
         $account = \App\Models\PpdbAccount::create([
             'email' => $email,
@@ -670,10 +621,6 @@ class PpdbFlowTest extends TestCase
      */
     public function test_student_can_submit_form_with_custom_parent_occupations(): void
     {
-        Http::fake([
-            '*/api/ppdb/registration-form' => Http::response(['message' => 'Saved'], 200),
-        ]);
-
         $email = 'custom_occ_' . uniqid() . '@example.com';
         $account = \App\Models\PpdbAccount::create([
             'email' => $email,
@@ -754,10 +701,17 @@ class PpdbFlowTest extends TestCase
 
         $incompleteGuardianData = $postData;
         $incompleteGuardianData['has_guardian'] = '1';
+        $incompleteGuardianData['guardian_phone'] = '081200001111';
         $this->withSession($session)
             ->from('/ppdb/form')
             ->post('/ppdb/form', $incompleteGuardianData)
-            ->assertSessionHasErrors(['guardian_nik', 'guardian_email']);
+            ->assertSessionHasErrors(['guardian_name'])
+            ->assertSessionDoesntHaveErrors(['guardian_nik', 'guardian_email']);
+
+        // Wali dicentang tetapi dikosongkan: formulir tetap diterima.
+        $this->withSession($session)
+            ->post('/ppdb/form', ['has_guardian' => '1'] + $postData)
+            ->assertSessionHasNoErrors();
 
         $response = $this->withSession($session)->post('/ppdb/form', $postData);
 
@@ -777,10 +731,6 @@ class PpdbFlowTest extends TestCase
      */
     public function test_submit_form_allows_missing_parent_details_when_status_is_not_present_in_family_card(): void
     {
-        Http::fake([
-            '*/api/ppdb/registration-form' => Http::response(['success' => true], 200),
-        ]);
-
         $account = \App\Models\PpdbAccount::create([
             'full_name' => 'Budi Santoso',
             'email' => 'budi.santoso.' . uniqid() . '@example.com',

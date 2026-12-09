@@ -57,13 +57,12 @@ class ExamEligibilityService
             if (is_array($studentParent)) {
                 $relationship = $studentParent['relationship_type'] ?? null;
                 $parent = $studentParent['parent'] ?? [];
-                if (in_array($relationship, [1, 2, 3, '1', '2', '3'], true) && is_array($parent)) {
+                if (in_array($relationship, [1, 2, '1', '2'], true) && is_array($parent)) {
                     $parents[(int) $relationship] = $parent;
                 }
             }
         }
 
-        $parentStatuses = [];
         foreach ([1 => 'Ayah', 2 => 'Ibu'] as $relationship => $label) {
             $parent = $parents[$relationship] ?? [];
             $status = $parent['status'] ?? null;
@@ -71,7 +70,6 @@ class ExamEligibilityService
                 $missing[] = 'Data ' . strtolower($label);
                 continue;
             }
-            $parentStatuses[] = $status;
             if (empty($parent['full_name'])) {
                 $missing[] = 'Nama ' . strtolower($label);
             }
@@ -86,22 +84,6 @@ class ExamEligibilityService
                     if (empty($parent[$key])) {
                         $missing[] = $fieldLabel . ' ' . strtolower($label);
                     }
-                }
-            }
-        }
-
-        if (count($parentStatuses) === 2 && !in_array('ada', $parentStatuses, true)) {
-            $guardian = $parents[3] ?? [];
-            foreach ([
-                'nik' => 'NIK wali',
-                'full_name' => 'Nama wali',
-                'birth_year' => 'Tahun lahir wali',
-                'education_code' => 'Pendidikan wali',
-                'occupation_code' => 'Pekerjaan wali',
-                'income_code' => 'Penghasilan wali',
-            ] as $key => $label) {
-                if (empty($guardian[$key])) {
-                    $missing[] = $label;
                 }
             }
         }

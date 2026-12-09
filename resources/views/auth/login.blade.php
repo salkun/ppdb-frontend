@@ -13,7 +13,7 @@
 
             <div class="lp-auth-header">
                 <a href="{{ route('home') }}" class="lp-auth-icon-badge" style="background: transparent; box-shadow: none; border: none; padding: 0;" title="Kembali ke Beranda">
-                    <img src="{{ asset('logo/logo.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 56px; height: 56px; object-fit: contain;">
+                    <img src="{{ asset('logo/logo-5.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 56px; height: 56px; object-fit: contain;">
                 </a>
                 <div style="display: flex; justify-content: center; gap: 6px; margin-bottom: 8px;">
                     <span class="lp-badge lp-badge-blue" style="font-size: 11.5px;">

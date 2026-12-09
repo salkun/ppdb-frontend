@@ -110,7 +110,7 @@
                 <span class="badge bg-info-subtle text-info fw-semibold" style="font-size: 10px;">LOLOS SELEKSI</span>
             </div>
             <div class="text-muted small" style="font-size: 12px;">
-                Tercatat di SIAKAD
+                Sudah diterima
             </div>
         </div>
     </div>
@@ -168,7 +168,7 @@
                                         </td>
                                         <td>
                                             @if($proofPath)
-                                                <a href="{{ ppdb_proof_url($proofPath, $backendUrl) }}" target="_blank" class="badge bg-light text-primary border text-decoration-none py-1 px-2">
+                                                <a href="{{ ppdb_proof_url($proofPath) }}" target="_blank" class="badge bg-light text-primary border text-decoration-none py-1 px-2">
                                                     <span class="material-symbols-outlined align-middle" style="font-size:14px;">image</span>
                                                     Lihat Foto
                                                 </a>
@@ -202,11 +202,11 @@
 
                                                                 @if($proofPath)
                                                                     <div class="mb-3 text-center">
-                                                                        <a href="{{ ppdb_proof_url($proofPath, $backendUrl) }}" target="_blank" class="d-inline-block border rounded-3 p-1 bg-light">
-                                                                            <img src="{{ ppdb_proof_url($proofPath, $backendUrl) }}" alt="Bukti Transfer" style="max-height: 180px; max-width: 100%; object-fit: contain;" class="rounded">
+                                                                        <a href="{{ ppdb_proof_url($proofPath) }}" target="_blank" class="d-inline-block border rounded-3 p-1 bg-light">
+                                                                            <img src="{{ ppdb_proof_url($proofPath) }}" alt="Bukti Transfer" style="max-height: 180px; max-width: 100%; object-fit: contain;" class="rounded">
                                                                         </a>
                                                                         <div class="mt-1">
-                                                                            <a href="{{ ppdb_proof_url($proofPath, $backendUrl) }}" target="_blank" class="small fw-semibold text-primary text-decoration-none">
+                                                                            <a href="{{ ppdb_proof_url($proofPath) }}" target="_blank" class="small fw-semibold text-primary text-decoration-none">
                                                                                 Perbesar Bukti Transfer &rarr;
                                                                             </a>
                                                                         </div>

@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PpdbController;
+use App\Http\Controllers\AdminPasswordController;
 use App\Http\Controllers\AdminPpdbController;
 use App\Http\Controllers\ExamController;
 
@@ -13,7 +14,6 @@ use App\Http\Controllers\ExamController;
 | Web Routes - PPDB Frontend Consumer
 |--------------------------------------------------------------------------
 |
-| Laravel operates as an API consumer for the FastAPI backend.
 |
 */
 
@@ -105,6 +105,7 @@ Route::prefix('admin')->group(function () {
         Route::delete('/ppdb/registrations/{id}/documents/{documentType}', [AdminPpdbController::class, 'deleteDocument'])->name('admin.ppdb.documents.delete');
         
         // Modul Verifikasi Pembayaran
+        Route::get('/ppdb/test-cards/{id?}', [AdminPpdbController::class, 'testCards'])->name('admin.ppdb.test-cards');
         Route::get('/ppdb/payments', [AdminPpdbController::class, 'payments'])->name('admin.ppdb.payments');
         Route::get('/ppdb/announcement', [AdminPpdbController::class, 'announcement'])->name('admin.ppdb.announcement');
         Route::put('/ppdb/announcement', [AdminPpdbController::class, 'saveAnnouncement'])->name('admin.ppdb.announcement.save');
@@ -114,7 +115,12 @@ Route::prefix('admin')->group(function () {
         Route::get('/ppdb/exams/{exam}/results/export', [ExamController::class, 'exportResults'])->name('admin.ppdb.exams.results.export');
         Route::post('/ppdb/exams/{exam}/questions/preview', [ExamController::class, 'previewImport'])->name('admin.ppdb.exams.preview');
         Route::post('/ppdb/exams/{exam}/questions/import', [ExamController::class, 'confirmImport'])->name('admin.ppdb.exams.import');
+        Route::put('/ppdb/exams/{exam}/answer-keys', [ExamController::class, 'updateAnswerKeys'])->name('admin.ppdb.exams.answer-keys');
+        Route::get('/ppdb/exams/{exam}/questions', [ExamController::class, 'questions'])->name('admin.ppdb.exams.questions');
+        Route::put('/ppdb/exams/{exam}/questions/{question}', [ExamController::class, 'updateQuestion'])->name('admin.ppdb.exams.questions.update');
+        Route::delete('/ppdb/exams/{exam}/questions/{question}', [ExamController::class, 'destroyQuestion'])->name('admin.ppdb.exams.questions.destroy');
         Route::post('/ppdb/exams/attempts/{attempt}/reopen', [ExamController::class, 'reopenAttempt'])->name('admin.ppdb.exams.attempts.reopen');
+        Route::delete('/ppdb/exams/attempts/{attempt}', [ExamController::class, 'destroyAttempt'])->name('admin.ppdb.exams.attempts.destroy');
         Route::post('/ppdb/bank-setting', function (\Illuminate\Http\Request $request) {
             $data = $request->validate([
                 'bank_name' => 'required|string|max:100',
@@ -142,10 +148,9 @@ Route::prefix('admin')->group(function () {
         // Penerimaan Calon Siswa & Migrasi Data Otomatis ke SIAKAD
         Route::post('/ppdb/registrations/{id}/accept', [AdminPpdbController::class, 'acceptStudent'])->name('admin.ppdb.accept');
         
-        // Satu-Klik Sinkronisasi ke Master Data API (One-Click Bulk Sync)
-        Route::post('/ppdb/sync', [AdminPpdbController::class, 'syncAllToApi'])->name('admin.ppdb.sync');
-
         // Modul Pencadangan Cloud (Google Drive 4 TB)
+        Route::get('/password', [AdminPasswordController::class, 'edit'])->name('admin.password.edit');
+        Route::put('/password', [AdminPasswordController::class, 'update'])->name('admin.password.update')->middleware('throttle:5,1');
         Route::get('/ppdb/backup', [AdminPpdbController::class, 'backup'])->name('admin.ppdb.backup');
         Route::post('/ppdb/backup/run', [AdminPpdbController::class, 'runBackup'])->name('admin.ppdb.backup.run');
         Route::post('/ppdb/backup/save-code', [AdminPpdbController::class, 'saveBackupAuthCode'])->name('admin.ppdb.backup.save-code');

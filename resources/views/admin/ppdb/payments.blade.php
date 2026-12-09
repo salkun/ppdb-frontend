@@ -211,7 +211,7 @@
     <!-- Card 1: Perlu Verifikasi -->
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="summary-card summary-clickable card-warning h-100 {{ $activeFilter === 'pending' ? 'active-card' : '' }}" 
-             onclick="window.location.href='{{ route('admin.ppdb.payments', array_merge(request()->query(), ['status' => 'pending', 'page' => 1])) }}'"
+             data-href="{{ route('admin.ppdb.payments', array_merge(request()->query(), ['status' => 'pending', 'page' => 1])) }}" onclick="window.location.href=this.dataset.href"
              role="button"
              tabindex="0"
              title="Klik untuk memfilter transaksi menunggu verifikasi">
@@ -239,7 +239,7 @@
     <!-- Card 2: Sudah Lunas -->
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="summary-card summary-clickable card-success h-100 {{ $activeFilter === 'paid' ? 'active-card' : '' }}" 
-             onclick="window.location.href='{{ route('admin.ppdb.payments', array_merge(request()->query(), ['status' => 'paid', 'page' => 1])) }}'"
+             data-href="{{ route('admin.ppdb.payments', array_merge(request()->query(), ['status' => 'paid', 'page' => 1])) }}" onclick="window.location.href=this.dataset.href"
              role="button"
              tabindex="0"
              title="Klik untuk memfilter transaksi lunas">
@@ -267,7 +267,7 @@
     <!-- Card 3: Ditolak -->
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="summary-card summary-clickable card-danger h-100 {{ $activeFilter === 'rejected' ? 'active-card' : '' }}" 
-             onclick="window.location.href='{{ route('admin.ppdb.payments', array_merge(request()->query(), ['status' => 'rejected', 'page' => 1])) }}'"
+             data-href="{{ route('admin.ppdb.payments', array_merge(request()->query(), ['status' => 'rejected', 'page' => 1])) }}" onclick="window.location.href=this.dataset.href"
              role="button"
              tabindex="0"
              title="Klik untuk memfilter transaksi ditolak">
@@ -295,7 +295,7 @@
     <!-- Card 4: Total Dana Lunas -->
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="summary-card summary-clickable card-primary h-100 {{ $activeFilter === 'paid' ? 'active-card' : '' }}" 
-             onclick="window.location.href='{{ route('admin.ppdb.payments', array_merge(request()->query(), ['status' => 'paid', 'page' => 1])) }}'"
+             data-href="{{ route('admin.ppdb.payments', array_merge(request()->query(), ['status' => 'paid', 'page' => 1])) }}" onclick="window.location.href=this.dataset.href"
              role="button"
              tabindex="0"
              title="Klik untuk melihat seluruh transaksi lunas">
@@ -505,7 +505,7 @@
                         </td>
                         <td>
                             @if($proofPath)
-                                <a href="{{ ppdb_proof_url($proofPath, $backendUrl) }}" target="_blank" class="badge bg-light text-primary border text-decoration-none py-1 px-2" title="Klik untuk lihat berkas bukti">
+                                <a href="{{ ppdb_proof_url($proofPath) }}" target="_blank" class="badge bg-light text-primary border text-decoration-none py-1 px-2" title="Klik untuk lihat berkas bukti">
                                     <span class="material-symbols-outlined align-middle" style="font-size:14px;">image</span>
                                     {{ $pMethod === 'cash' ? 'Kuitansi Tunai' : 'Struk Transfer' }}
                                 </a>
@@ -582,11 +582,11 @@
                                                         <div class="text-muted small fw-bold text-uppercase mb-1">
                                                             Berkas {{ $pMethod === 'cash' ? 'Kuitansi Tunai (Cash)' : 'Bukti Transfer (TF)' }}
                                                         </div>
-                                                        <a href="{{ ppdb_proof_url($proofPath, $backendUrl) }}" target="_blank" class="d-inline-block border rounded-3 p-1 bg-light">
-                                                            <img src="{{ ppdb_proof_url($proofPath, $backendUrl) }}" alt="Bukti Pembayaran" style="max-height: 240px; max-width: 100%; object-fit: contain;" class="rounded">
+                                                        <a href="{{ ppdb_proof_url($proofPath) }}" target="_blank" class="d-inline-block border rounded-3 p-1 bg-light">
+                                                            <img src="{{ ppdb_proof_url($proofPath) }}" alt="Bukti Pembayaran" style="max-height: 240px; max-width: 100%; object-fit: contain;" class="rounded">
                                                         </a>
                                                         <div class="mt-1">
-                                                            <a href="{{ ppdb_proof_url($proofPath, $backendUrl) }}" target="_blank" class="small fw-semibold text-primary text-decoration-none">
+                                                            <a href="{{ ppdb_proof_url($proofPath) }}" target="_blank" class="small fw-semibold text-primary text-decoration-none">
                                                                 Buka Ukuran Penuh &rarr;
                                                             </a>
                                                         </div>

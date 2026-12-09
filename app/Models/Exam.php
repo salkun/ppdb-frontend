@@ -29,6 +29,16 @@ class Exam extends Model
         'results_released' => 'boolean',
     ];
 
+    /** Paket ujian yang wajib dikerjakan menurut pilihan kelas. */
+    public static function typesForMajor(?string $major): array
+    {
+        return match ($major) {
+            'reguler', 'tahfidz', 'ict' => ['general'],
+            'bahasa' => ['language'],
+            default => [],
+        };
+    }
+
     public function questions(): HasMany
     {
         return $this->hasMany(ExamQuestion::class)->orderBy('position');

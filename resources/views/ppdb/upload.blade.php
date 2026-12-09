@@ -117,7 +117,7 @@
         <div class="db-upload-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;margin-bottom:2rem;">
 
             {{-- 1. Kartu Keluarga (KK) --}}
-            <div class="db-upload-card {{ !empty($existingKK) ? 'uploaded' : '' }}" id="card-kk" style="background:#fff;border:1.5px solid {{ !empty($existingKK) ? 'rgba(22,163,74,0.35)' : 'var(--lp-surface-container)' }};border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+            <div class="db-upload-card {{ !empty($existingKK) ? 'uploaded' : '' }}" id="card-kk" @style(['background:#fff;border:1.5px solid ' . (!empty($existingKK) ? 'rgba(22,163,74,0.35)' : 'var(--lp-surface-container)') . ';border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.04);'])>
                 <div>
                     <div class="db-upload-card-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:1rem;">
                         <div style="display:flex;align-items:center;gap:10px;">
@@ -142,8 +142,8 @@
                             @endphp
                             @if(in_array($ext, ['jpg','jpeg','png','webp']))
                                 <div style="text-align:center;margin-bottom:8px;">
-                                    <a href="{{ ppdb_doc_url($existingKK, $backendUrl) }}" target="_blank">
-                                        <img src="{{ ppdb_doc_url($existingKK, $backendUrl) }}" alt="Pratinjau KK" style="max-height:140px;max-width:100%;object-fit:contain;border-radius:8px;border:1px solid #ddd;">
+                                    <a href="{{ ppdb_doc_url($existingKK) }}" target="_blank">
+                                        <img src="{{ ppdb_doc_url($existingKK) }}" alt="Pratinjau KK" style="max-height:140px;max-width:100%;object-fit:contain;border-radius:8px;border:1px solid #ddd;">
                                     </a>
                                 </div>
                             @else
@@ -153,7 +153,7 @@
                                 </div>
                             @endif
                             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;">
-                                <a href="{{ ppdb_doc_url($existingKK, $backendUrl) }}" target="_blank" style="color:var(--lp-primary);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">
+                                <a href="{{ ppdb_doc_url($existingKK) }}" target="_blank" style="color:var(--lp-primary);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">
                                     <span class="material-symbols-outlined" style="font-size:16px;">open_in_new</span> Buka Berkas
                                 </a>
                                 <button type="submit" name="delete_doc" value="kk" onclick="return confirm('Hapus berkas Kartu Keluarga ini?')" style="background:none;border:none;color:var(--lp-red);font-weight:700;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:2px;padding:0;">
@@ -164,7 +164,7 @@
                     @endif
 
                     {{-- Dropzone Input File --}}
-                    <div class="db-upload-dropzone" onclick="document.getElementById('input-kk').click();" id="dropzone-kk" style="border:2px dashed {{ !empty($existingKK) ? 'rgba(0,90,180,0.25)' : 'var(--lp-outline)' }};border-radius:12px;padding:1rem;text-align:center;cursor:pointer;background:var(--lp-surface-subtle);transition:all 0.2s ease;">
+                    <div class="db-upload-dropzone" onclick="document.getElementById('input-kk').click();" id="dropzone-kk" @style(['border:2px dashed ' . (!empty($existingKK) ? 'rgba(0,90,180,0.25)' : 'var(--lp-outline)') . ';border-radius:12px;padding:1rem;text-align:center;cursor:pointer;background:var(--lp-surface-subtle);transition:all 0.2s ease;'])>
                         <span class="material-symbols-outlined" style="font-size:32px;color:var(--lp-primary);display:block;margin-bottom:4px;">cloud_upload</span>
                         <span style="font-size:13px;font-weight:600;color:var(--lp-on-surface);display:block;">
                             {{ !empty($existingKK) ? 'Klik untuk mengganti berkas KK' : 'Pilih atau seret berkas KK ke sini' }}
@@ -188,7 +188,7 @@
             </div>
 
             {{-- 2. Akta Kelahiran --}}
-            <div class="db-upload-card {{ !empty($existingAkta) ? 'uploaded' : '' }}" id="card-akta" style="background:#fff;border:1.5px solid {{ !empty($existingAkta) ? 'rgba(22,163,74,0.35)' : 'var(--lp-surface-container)' }};border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+            <div class="db-upload-card {{ !empty($existingAkta) ? 'uploaded' : '' }}" id="card-akta" @style(['background:#fff;border:1.5px solid ' . (!empty($existingAkta) ? 'rgba(22,163,74,0.35)' : 'var(--lp-surface-container)') . ';border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.04);'])>
                 <div>
                     <div class="db-upload-card-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:1rem;">
                         <div style="display:flex;align-items:center;gap:10px;">
@@ -212,8 +212,8 @@
                             @endphp
                             @if(in_array($ext, ['jpg','jpeg','png','webp']))
                                 <div style="text-align:center;margin-bottom:8px;">
-                                    <a href="{{ ppdb_doc_url($existingAkta, $backendUrl) }}" target="_blank">
-                                        <img src="{{ ppdb_doc_url($existingAkta, $backendUrl) }}" alt="Pratinjau Akta" style="max-height:140px;max-width:100%;object-fit:contain;border-radius:8px;border:1px solid #ddd;">
+                                    <a href="{{ ppdb_doc_url($existingAkta) }}" target="_blank">
+                                        <img src="{{ ppdb_doc_url($existingAkta) }}" alt="Pratinjau Akta" style="max-height:140px;max-width:100%;object-fit:contain;border-radius:8px;border:1px solid #ddd;">
                                     </a>
                                 </div>
                             @else
@@ -223,7 +223,7 @@
                                 </div>
                             @endif
                             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;">
-                                <a href="{{ ppdb_doc_url($existingAkta, $backendUrl) }}" target="_blank" style="color:var(--lp-primary);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">
+                                <a href="{{ ppdb_doc_url($existingAkta) }}" target="_blank" style="color:var(--lp-primary);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">
                                     <span class="material-symbols-outlined" style="font-size:16px;">open_in_new</span> Buka Berkas
                                 </a>
                                 <button type="submit" name="delete_doc" value="akta" onclick="return confirm('Hapus berkas Akta Kelahiran ini?')" style="background:none;border:none;color:var(--lp-red);font-weight:700;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:2px;padding:0;">
@@ -233,7 +233,7 @@
                         </div>
                     @endif
 
-                    <div class="db-upload-dropzone" onclick="document.getElementById('input-akta').click();" id="dropzone-akta" style="border:2px dashed {{ !empty($existingAkta) ? 'rgba(0,90,180,0.25)' : 'var(--lp-outline)' }};border-radius:12px;padding:1rem;text-align:center;cursor:background:var(--lp-surface-subtle);transition:all 0.2s ease;">
+                    <div class="db-upload-dropzone" onclick="document.getElementById('input-akta').click();" id="dropzone-akta" @style(['border:2px dashed ' . (!empty($existingAkta) ? 'rgba(0,90,180,0.25)' : 'var(--lp-outline)') . ';border-radius:12px;padding:1rem;text-align:center;cursor:background:var(--lp-surface-subtle);transition:all 0.2s ease;'])>
                         <span class="material-symbols-outlined" style="font-size:32px;color:var(--lp-green);display:block;margin-bottom:4px;">cloud_upload</span>
                         <span style="font-size:13px;font-weight:600;color:var(--lp-on-surface);display:block;">
                             {{ !empty($existingAkta) ? 'Klik untuk mengganti berkas Akta' : 'Pilih atau seret berkas Akta ke sini' }}
@@ -256,7 +256,7 @@
             </div>
 
             {{-- 3. Kartu / Cetak NISN --}}
-            <div class="db-upload-card {{ !empty($existingNISN) ? 'uploaded' : '' }}" id="card-nisn" style="background:#fff;border:1.5px solid {{ !empty($existingNISN) ? 'rgba(22,163,74,0.35)' : 'var(--lp-surface-container)' }};border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+            <div class="db-upload-card {{ !empty($existingNISN) ? 'uploaded' : '' }}" id="card-nisn" @style(['background:#fff;border:1.5px solid ' . (!empty($existingNISN) ? 'rgba(22,163,74,0.35)' : 'var(--lp-surface-container)') . ';border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.04);'])>
                 <div>
                     <div class="db-upload-card-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:1rem;">
                         <div style="display:flex;align-items:center;gap:10px;">
@@ -280,8 +280,8 @@
                             @endphp
                             @if(in_array($ext, ['jpg','jpeg','png','webp']))
                                 <div style="text-align:center;margin-bottom:8px;">
-                                    <a href="{{ ppdb_doc_url($existingNISN, $backendUrl) }}" target="_blank">
-                                        <img src="{{ ppdb_doc_url($existingNISN, $backendUrl) }}" alt="Pratinjau NISN" style="max-height:140px;max-width:100%;object-fit:contain;border-radius:8px;border:1px solid #ddd;">
+                                    <a href="{{ ppdb_doc_url($existingNISN) }}" target="_blank">
+                                        <img src="{{ ppdb_doc_url($existingNISN) }}" alt="Pratinjau NISN" style="max-height:140px;max-width:100%;object-fit:contain;border-radius:8px;border:1px solid #ddd;">
                                     </a>
                                 </div>
                             @else
@@ -291,7 +291,7 @@
                                 </div>
                             @endif
                             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;">
-                                <a href="{{ ppdb_doc_url($existingNISN, $backendUrl) }}" target="_blank" style="color:var(--lp-primary);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">
+                                <a href="{{ ppdb_doc_url($existingNISN) }}" target="_blank" style="color:var(--lp-primary);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">
                                     <span class="material-symbols-outlined" style="font-size:16px;">open_in_new</span> Buka Berkas
                                 </a>
                                 <button type="submit" name="delete_doc" value="nisn" onclick="return confirm('Hapus berkas NISN ini?')" style="background:none;border:none;color:var(--lp-red);font-weight:700;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:2px;padding:0;">
@@ -301,7 +301,7 @@
                         </div>
                     @endif
 
-                    <div class="db-upload-dropzone" onclick="document.getElementById('input-nisn').click();" id="dropzone-nisn" style="border:2px dashed {{ !empty($existingNISN) ? 'rgba(0,90,180,0.25)' : 'var(--lp-outline)' }};border-radius:12px;padding:1rem;text-align:center;cursor:pointer;background:var(--lp-surface-subtle);transition:all 0.2s ease;">
+                    <div class="db-upload-dropzone" onclick="document.getElementById('input-nisn').click();" id="dropzone-nisn" @style(['border:2px dashed ' . (!empty($existingNISN) ? 'rgba(0,90,180,0.25)' : 'var(--lp-outline)') . ';border-radius:12px;padding:1rem;text-align:center;cursor:pointer;background:var(--lp-surface-subtle);transition:all 0.2s ease;'])>
                         <span class="material-symbols-outlined" style="font-size:32px;color:var(--lp-yellow-dark);display:block;margin-bottom:4px;">cloud_upload</span>
                         <span style="font-size:13px;font-weight:600;color:var(--lp-on-surface);display:block;">
                             {{ !empty($existingNISN) ? 'Klik untuk mengganti berkas NISN' : 'Pilih atau seret berkas NISN ke sini' }}
@@ -324,7 +324,7 @@
             </div>
 
             {{-- 4. Pas Foto 3x4 --}}
-            <div class="db-upload-card {{ !empty($existingFoto) ? 'uploaded' : '' }}" id="card-foto" style="background:#fff;border:1.5px solid {{ !empty($existingFoto) ? 'rgba(22,163,74,0.35)' : 'var(--lp-surface-container)' }};border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+            <div class="db-upload-card {{ !empty($existingFoto) ? 'uploaded' : '' }}" id="card-foto" @style(['background:#fff;border:1.5px solid ' . (!empty($existingFoto) ? 'rgba(22,163,74,0.35)' : 'var(--lp-surface-container)') . ';border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.04);'])>
                 <div>
                     <div class="db-upload-card-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:1rem;">
                         <div style="display:flex;align-items:center;gap:10px;">
@@ -344,12 +344,12 @@
                     @if(!empty($existingFoto))
                         <div class="db-existing-file" id="existing-foto" style="background:var(--lp-surface-subtle);border:1px solid rgba(22,163,74,0.2);border-radius:12px;padding:0.75rem;margin-bottom:0.75rem;">
                             <div style="text-align:center;margin-bottom:8px;">
-                                <a href="{{ ppdb_doc_url($existingFoto, $backendUrl) }}" target="_blank">
-                                    <img src="{{ ppdb_doc_url($existingFoto, $backendUrl) }}" alt="Pratinjau Foto" style="max-height:140px;max-width:100%;object-fit:contain;border-radius:8px;border:1px solid #ddd;">
+                                <a href="{{ ppdb_doc_url($existingFoto) }}" target="_blank">
+                                    <img src="{{ ppdb_doc_url($existingFoto) }}" alt="Pratinjau Foto" style="max-height:140px;max-width:100%;object-fit:contain;border-radius:8px;border:1px solid #ddd;">
                                 </a>
                             </div>
                             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;">
-                                <a href="{{ ppdb_doc_url($existingFoto, $backendUrl) }}" target="_blank" style="color:var(--lp-primary);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">
+                                <a href="{{ ppdb_doc_url($existingFoto) }}" target="_blank" style="color:var(--lp-primary);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;">
                                     <span class="material-symbols-outlined" style="font-size:16px;">open_in_new</span> Buka Foto
                                 </a>
                                 <button type="submit" name="delete_doc" value="foto" onclick="return confirm('Hapus pas foto ini?')" style="background:none;border:none;color:var(--lp-red);font-weight:700;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:2px;padding:0;">
@@ -359,7 +359,7 @@
                         </div>
                     @endif
 
-                    <div class="db-upload-dropzone" onclick="document.getElementById('input-foto').click();" id="dropzone-foto" style="border:2px dashed {{ !empty($existingFoto) ? 'rgba(0,90,180,0.25)' : 'var(--lp-outline)' }};border-radius:12px;padding:1rem;text-align:center;cursor:pointer;background:var(--lp-surface-subtle);transition:all 0.2s ease;">
+                    <div class="db-upload-dropzone" onclick="document.getElementById('input-foto').click();" id="dropzone-foto" @style(['border:2px dashed ' . (!empty($existingFoto) ? 'rgba(0,90,180,0.25)' : 'var(--lp-outline)') . ';border-radius:12px;padding:1rem;text-align:center;cursor:pointer;background:var(--lp-surface-subtle);transition:all 0.2s ease;'])>
                         <span class="material-symbols-outlined" style="font-size:32px;color:var(--lp-red);display:block;margin-bottom:4px;">cloud_upload</span>
                         <span style="font-size:13px;font-weight:600;color:var(--lp-on-surface);display:block;">
                             {{ !empty($existingFoto) ? 'Klik untuk mengganti Pas Foto' : 'Pilih atau seret Pas Foto ke sini' }}

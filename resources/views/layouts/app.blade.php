@@ -55,7 +55,7 @@
                     <!-- Brand -->
                     <a class="db-sidebar-brand" href="{{ route('dashboard') }}">
                         <div class="db-sidebar-brand-icon" style="background: transparent; box-shadow: none;">
-                            <img src="{{ asset('logo/logo.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 38px; height: 38px; object-fit: contain;">
+                            <img src="{{ asset('logo/logo-5.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 38px; height: 38px; object-fit: contain;">
                         </div>
                         <div>
                             <span class="db-sidebar-brand-text">SPMB Online</span>
@@ -131,7 +131,7 @@
                 <div class="offcanvas-header pb-3 border-bottom px-1" style="border-color:var(--lp-surface-container)!important;">
                     <div style="display:flex;align-items:center;gap:10px;">
                         <div class="db-sidebar-brand-icon" style="width:38px;height:38px;background:transparent;box-shadow:none;">
-                            <img src="{{ asset('logo/logo.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 36px; height: 36px; object-fit: contain;">
+                            <img src="{{ asset('logo/logo-5.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 36px; height: 36px; object-fit: contain;">
                         </div>
                         <div>
                             <span style="font-weight:700;font-size:15px;color:var(--lp-on-surface);display:block;">SPMB Online</span>
@@ -278,7 +278,7 @@
             <div class="lp-navbar-inner">
                 <a class="lp-brand" href="{{ route('home') }}">
                     <div class="lp-brand-icon" style="background: transparent; box-shadow: none;">
-                        <img src="{{ asset('logo/logo.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 38px; height: 38px; object-fit: contain;">
+                        <img src="{{ asset('logo/logo-5.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 38px; height: 38px; object-fit: contain;">
                     </div>
                     <div>
                         <span class="lp-brand-text">SMPS2 Al-Muhajirin</span>
@@ -330,7 +330,7 @@
                 <div class="lp-mobile-panel-header">
                     <div style="display:flex;align-items:center;gap:8px;">
                         <div class="lp-brand-icon" style="width:36px;height:36px;background:transparent;box-shadow:none;">
-                            <img src="{{ asset('logo/logo.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 34px; height: 34px; object-fit: contain;">
+                            <img src="{{ asset('logo/logo-5.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 34px; height: 34px; object-fit: contain;">
                         </div>
                         <div>
                             <span style="font-weight:700;font-size:15px;color:var(--lp-on-surface);display:block;">SMPS2 Al-Muhajirin</span>
@@ -425,7 +425,7 @@
                     <div>
                         <div class="lp-footer-brand">
                             <div class="lp-footer-brand-icon" style="background: rgba(255,255,255,0.08); box-shadow: none;">
-                                <img src="{{ asset('logo/logo-white.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 34px; height: 34px; object-fit: contain;">
+                                <img src="{{ asset('logo/logo-5.png') }}" alt="Logo SMPS2 Al-Muhajirin" style="width: 34px; height: 34px; object-fit: contain;">
                             </div>
                             <div>
                                 <span style="font-size:18px;font-weight:700;color:#fff;line-height:1;">SMPS2 Al-Muhajirin</span>

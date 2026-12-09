@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use Tests\TestCase;
+use Tests\Concerns\SeedsRegistrations;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -14,6 +16,9 @@ use Illuminate\Support\Facades\File;
 
 class AdminPpdbTest extends TestCase
 {
+    use DatabaseTransactions;
+    use SeedsRegistrations;
+
     /**
      * Test admin login page can be rendered.
      */
@@ -82,35 +87,7 @@ class AdminPpdbTest extends TestCase
     }
 
     /**
-     * Test successful admin login stores token and redirects to admin dashboard.
-     */
-    public function test_admin_login_success(): void
-    {
-        Http::fake([
-            '*/api/auth/login' => Http::response([
-                'access_token' => 'admin-jwt-token-12345',
-                'token_type' => 'bearer',
-            ], 200),
-            '*/api/profile/me' => Http::response([
-                'id' => 'admin-uuid-1',
-                'username' => 'admin',
-                'role' => 'admin',
-                'roles' => ['admin'],
-            ], 200),
-        ]);
-
-        $response = $this->post('/admin/login', [
-            'username' => 'admin',
-            'password' => 'admin123',
-        ]);
-
-        $response->assertRedirect('/admin/ppdb');
-        $this->assertEquals('admin-jwt-token-12345', session('admin_api_token'));
-        $this->assertTrue(session('is_admin'));
-    }
-
-    /**
-     * Test admin can login using local seeded MySQL account when API backend is offline.
+     * Test admin can login using local seeded MySQL account.
      */
     public function test_admin_can_login_with_local_seeded_account(): void
     {
@@ -122,10 +99,6 @@ class AdminPpdbTest extends TestCase
                 'email_verified_at' => now(),
             ]
         );
-
-        Http::fake([
-            '*/api/auth/login' => Http::response(['detail' => 'Service Unavailable'], 503),
-        ]);
 
         $response = $this->post('/admin/login', [
             'username' => 'admin',
@@ -142,8 +115,7 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_dashboard_renders_registrations_table(): void
     {
-        Http::fake([
-            '*/api/ppdb/registrations*' => Http::response([
+        foreach ([
                 [
                     'id' => 'reg-uuid-101',
                     'account_id' => 'acc-uuid-101',
@@ -159,8 +131,9 @@ class AdminPpdbTest extends TestCase
                         'email' => 'ahmad@example.com',
                     ],
                 ]
-            ], 200),
-        ]);
+            ] as $baris) {
+            $this->seedRegistration($baris);
+        }
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -177,8 +150,7 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_dashboard_renders_school_origin_chart_and_stats(): void
     {
-        Http::fake([
-            '*/api/ppdb/registrations*' => Http::response([
+        foreach ([
                 [
                     'id' => 'reg-uuid-1',
                     'account_id' => 'acc-uuid-1',
@@ -233,8 +205,9 @@ class AdminPpdbTest extends TestCase
                         'email' => 'dewi@example.com',
                     ],
                 ],
-            ], 200),
-        ]);
+            ] as $baris) {
+            $this->seedRegistration($baris);
+        }
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -275,13 +248,7 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_verify_payment(): void
     {
-        Http::fake([
-            '*/api/ppdb/verify-payment/reg-uuid-101' => Http::response([
-                'id' => 'reg-uuid-101',
-                'payment_status' => 'paid',
-                'payment_amount' => 250000.0,
-            ], 200),
-        ]);
+        $this->seedRegistration(['id' => 'reg-uuid-101', 'payment_status' => 'paid', 'account' => ['full_name' => 'Ahmad Fauzi'], 'form_data' => ['full_name' => 'Ahmad Fauzi', 'nik' => '3201012345670001', 'nisn' => '0051234567', 'major' => 'reguler', 'school_origin' => 'SD Contoh']]);
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -294,29 +261,16 @@ class AdminPpdbTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('success');
 
-        Http::assertSent(function ($request) {
-            return str_contains($request->url(), '/api/ppdb/verify-payment/reg-uuid-101')
-                && $request->method() === 'PUT'
-                && $request['payment_status'] === 'paid';
-        });
+        $this->assertSame('paid', \App\Models\PpdbRegistration::find('reg-uuid-101')->payment_status);
+        $this->assertSame(250000.0, (float) \App\Models\PpdbRegistration::find('reg-uuid-101')->payment_amount);
     }
 
     /**
-     * Test admin can accept student and migrate to SIAKAD master.
+     * Test admin can accept student locally.
      */
     public function test_admin_accept_student(): void
     {
-        Http::fake([
-            '*/api/ppdb/accept/reg-uuid-101' => Http::response([
-                'message' => 'Calon siswa berhasil diterima',
-                'registration_id' => 'reg-uuid-101',
-                'student_id' => 'student-uuid-999',
-                'user_id' => 'user-uuid-999',
-                'username' => '0051234567',
-                'full_name' => 'Ahmad Fauzi',
-                'role' => 'student',
-            ], 200),
-        ]);
+        $this->seedRegistration(['id' => 'reg-uuid-101', 'payment_status' => 'paid', 'account' => ['full_name' => 'Ahmad Fauzi'], 'form_data' => ['full_name' => 'Ahmad Fauzi', 'nik' => '3201012345670001', 'nisn' => '0051234567', 'major' => 'reguler', 'school_origin' => 'SD Contoh']]);
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -326,10 +280,33 @@ class AdminPpdbTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('success');
 
-        Http::assertSent(function ($request) {
-            return str_contains($request->url(), '/api/ppdb/accept/reg-uuid-101')
-                && $request->method() === 'POST';
-        });
+        $this->assertSame('accepted', \App\Models\PpdbRegistration::find('reg-uuid-101')->registration_status);
+    }
+
+    public function test_admin_can_change_password_and_seeder_keeps_it(): void
+    {
+        $admin = \App\Models\User::create(['name' => 'admin.ganti', 'email' => 'admin.ganti@example.test', 'password' => Hash::make('lama-sekali-1')]);
+        $session = ['admin_api_token' => 'local_admin_x', 'is_admin' => true, 'admin_user' => ['id' => $admin->id, 'username' => $admin->name]];
+        $send = fn (string $current, string $new, ?string $confirm = null) => $this->withSession($session)->put('/admin/password', [
+            'current_password' => $current, 'password' => $new, 'password_confirmation' => $confirm ?? $new,
+        ]);
+
+        $this->withSession($session)->get('/admin/password')->assertOk()->assertSee('Ganti Password');
+        $send('salah-total', 'baru-sekali-2')->assertSessionHasErrors('current_password');
+        $send('lama-sekali-1', 'pendek')->assertSessionHasErrors('password');
+        $send('lama-sekali-1', 'panitia123')->assertSessionHasErrors('password');
+        $send('lama-sekali-1', 'baru-sekali-2', 'tidak-sama-3')->assertSessionHasErrors('password');
+        $this->assertTrue(Hash::check('lama-sekali-1', $admin->refresh()->password));
+
+        $this->app['cache']->flush(); // lewati batas percobaan
+        $send('lama-sekali-1', 'baru-sekali-2')->assertSessionHas('success');
+        $this->assertTrue(Hash::check('baru-sekali-2', $admin->refresh()->password));
+
+        $this->seed(\Database\Seeders\AdminSeeder::class);
+        $seeded = \App\Models\User::where('email', 'admin@almuhajirin.sch.id')->firstOrFail();
+        $seeded->forceFill(['password' => Hash::make('sudah-diganti-9')])->save();
+        $this->seed(\Database\Seeders\AdminSeeder::class);
+        $this->assertTrue(Hash::check('sudah-diganti-9', $seeded->refresh()->password));
     }
 
     /**
@@ -351,8 +328,7 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_dossier_renders_parents_and_birth_order(): void
     {
-        Http::fake([
-            '*/api/ppdb/registrations/reg-uuid-101' => Http::response([
+        $this->seedRegistration([
                 'id' => 'reg-uuid-101',
                 'account_id' => 'acc-uuid-101',
                 'payment_status' => 'paid',
@@ -427,8 +403,7 @@ class AdminPpdbTest extends TestCase
                         ],
                     ],
                 ],
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -454,8 +429,7 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_students_module_renders(): void
     {
-        Http::fake([
-            '*/api/ppdb/registrations*' => Http::response([
+        foreach ([
                 [
                     'id' => 'reg-uuid-101',
                     'payment_status' => 'paid',
@@ -470,8 +444,9 @@ class AdminPpdbTest extends TestCase
                         'school_origin' => 'SD IT Al-Muhajirin',
                     ],
                 ]
-            ], 200),
-        ]);
+            ] as $baris) {
+            $this->seedRegistration($baris);
+        }
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -488,8 +463,7 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_users_module_renders(): void
     {
-        Http::fake([
-            '*/api/ppdb/registrations*' => Http::response([
+        foreach ([
                 [
                     'id' => 'reg-uuid-101',
                     'account_id' => 'acc-101',
@@ -503,8 +477,9 @@ class AdminPpdbTest extends TestCase
                     ],
                     'form_data' => null,
                 ]
-            ], 200),
-        ]);
+            ] as $baris) {
+            $this->seedRegistration($baris);
+        }
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -521,8 +496,7 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_documents_module_renders(): void
     {
-        Http::fake([
-            '*/api/ppdb/registrations*' => Http::response([
+        foreach ([
                 [
                     'id' => 'reg-uuid-101',
                     'payment_status' => 'paid',
@@ -535,8 +509,9 @@ class AdminPpdbTest extends TestCase
                         'major' => 'reguler',
                     ],
                 ]
-            ], 200),
-        ]);
+            ] as $baris) {
+            $this->seedRegistration($baris);
+        }
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -627,8 +602,7 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_payments_module_renders(): void
     {
-        Http::fake([
-            '*/api/ppdb/registrations*' => Http::response([
+        foreach ([
                 [
                     'id' => 'reg-uuid-101',
                     'payment_status' => 'pending_verification',
@@ -640,8 +614,9 @@ class AdminPpdbTest extends TestCase
                         'email' => 'ahmad@example.com',
                     ],
                 ]
-            ], 200),
-        ]);
+            ] as $baris) {
+            $this->seedRegistration($baris);
+        }
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -658,15 +633,6 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_can_store_user_manually(): void
     {
-        Http::fake([
-            '*/api/ppdb/register-account' => Http::response([
-                'id' => 'acc-uuid-201',
-                'full_name' => 'Dimas Arya',
-                'email' => 'dimas.arya@example.com',
-                'nik' => '3201019999990001',
-            ], 201),
-        ]);
-
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
             'is_admin' => true,
@@ -686,29 +652,6 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_can_store_user_manually_and_mark_paid(): void
     {
-        Http::fake([
-            '*/api/ppdb/register-account' => Http::response([
-                'id' => 'acc-uuid-202',
-                'full_name' => 'Siti Fatimah',
-                'email' => 'siti.fatimah@example.com',
-            ], 201),
-            '*/api/ppdb/registrations*' => Http::response([
-                [
-                    'id' => 'reg-uuid-202',
-                    'account_id' => 'acc-uuid-202',
-                    'payment_status' => 'unpaid',
-                    'account' => [
-                        'email' => 'siti.fatimah@example.com',
-                    ],
-                ]
-            ], 200),
-            '*/api/ppdb/verify-payment/reg-uuid-202' => Http::response([
-                'id' => 'reg-uuid-202',
-                'payment_status' => 'paid',
-                'payment_amount' => 400000.0,
-            ], 200),
-        ]);
-
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
             'is_admin' => true,
@@ -753,13 +696,6 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_can_import_users_via_csv(): void
     {
-        Http::fake([
-            '*/api/ppdb/register-account' => Http::response([
-                'id' => 'mock-imported-acc',
-                'full_name' => 'Calon Siswa Import',
-            ], 201),
-        ]);
-
         $csvData = "NIK,Nama Lengkap,Email,Password\n" .
                    "3201015555550001,Budi Santoso,budi.santoso@example.com,Pass1234!\n" .
                    "3201015555550002,Citra Lestari,citra.lestari@example.com,Pass1234!\n";
@@ -788,13 +724,6 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_can_import_users_via_xlsx(): void
     {
-        Http::fake([
-            '*/api/ppdb/register-account' => Http::response([
-                'id' => 'mock-imported-acc-xlsx',
-                'full_name' => 'Calon Siswa Excel',
-            ], 201),
-        ]);
-
         $importService = new \App\Services\PpdbImportService();
         $xlsxPath = $importService->generateTemplateXlsx();
 
@@ -832,8 +761,7 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_can_update_user_account(): void
     {
-        Http::fake([
-            '*/api/ppdb/registrations/reg-uuid-101' => Http::response([
+        $this->seedRegistration([
                 'id' => 'reg-uuid-101',
                 'account_id' => 'acc-uuid-101',
                 'payment_status' => 'unpaid',
@@ -845,12 +773,7 @@ class AdminPpdbTest extends TestCase
                     'nik' => '3201012345670001',
                     'email' => 'ahmad@example.com',
                 ],
-            ], 200),
-            '*/api/ppdb/registrations/reg-uuid-101*' => Http::response([
-                'id' => 'reg-uuid-101',
-                'payment_status' => 'paid',
-            ], 200),
-        ]);
+            ]);
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -875,11 +798,7 @@ class AdminPpdbTest extends TestCase
      */
     public function test_admin_can_delete_user_account(): void
     {
-        Http::fake([
-            '*/api/ppdb/registrations/reg-uuid-101' => Http::response([
-                'message' => 'Registration deleted successfully',
-            ], 200),
-        ]);
+        $this->seedRegistration(['id' => 'reg-uuid-101', 'payment_status' => 'paid', 'account' => ['full_name' => 'Ahmad Fauzi'], 'form_data' => ['full_name' => 'Ahmad Fauzi', 'nik' => '3201012345670001', 'nisn' => '0051234567', 'major' => 'reguler', 'school_origin' => 'SD Contoh']]);
 
         $response = $this->withSession([
             'admin_api_token' => 'admin-jwt-token-12345',
@@ -916,10 +835,6 @@ class AdminPpdbTest extends TestCase
         ]);
 
         try {
-            Http::fake([
-                '*/api/ppdb/registrations/*' => Http::response(['message' => 'OK'], 200),
-            ]);
-
             $response = $this->withSession([
                 'admin_api_token' => 'admin-jwt-token-12345',
                 'is_admin' => true,
