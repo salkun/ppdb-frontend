@@ -71,6 +71,7 @@ Route::middleware(['check.api.token', 'exam.mode'])->group(function () {
     Route::post('/exams/{exam}/violation', [ExamController::class, 'violation'])->name('exams.violation');
     Route::post('/exams/{exam}/resume', [ExamController::class, 'resume'])->name('exams.resume');
     Route::post('/exams/{exam}/submit', [ExamController::class, 'submit'])->name('exams.submit');
+    Route::post('/exams/{exam}/continue', [ExamController::class, 'continueToNonAcademic'])->name('exams.continue');
 });
 
 // ==========================================

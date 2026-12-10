@@ -76,6 +76,10 @@
                             @elseif($isOpen)
                                 <form method="POST" action="{{ route('exams.start', $exam) }}" onsubmit="return confirm('Ujian hanya dapat diikuti satu kali. Timer terus berjalan setelah dimulai. Meninggalkan halaman lebih dari 5 detik akan menangguhkan ujian; pelanggaran keempat menghentikan ujian. Mulai sekarang?');">
                                     @csrf
+                                    @if($exam->access_token)
+                                        <label class="form-label small fw-semibold" for="token-{{ $exam->id }}">Token ujian dari pengawas</label>
+                                        <input id="token-{{ $exam->id }}" name="access_token" class="form-control text-uppercase mb-2" style="max-width:220px;" maxlength="20" autocomplete="off" required>
+                                    @endif
                                     <button class="btn btn-primary" type="submit">Mulai Ujian</button>
                                 </form>
                             @else

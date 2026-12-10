@@ -15,6 +15,7 @@ use App\Support\ExamContent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use ZipArchive;
 
@@ -76,6 +77,7 @@ class ExamController extends Controller
             'type' => ['required', 'in:general,language,ict'],
             'title' => ['required', 'string', 'max:150'],
             'instructions' => ['nullable', 'string', 'max:5000'],
+            'access_token' => ['nullable', 'alpha_num', 'min:4', 'max:20'],
             'starts_at' => ['required_if:published,1', 'nullable', 'date'],
             'ends_at' => ['required_if:published,1', 'nullable', 'date', 'after:starts_at'],
             'duration_minutes' => ['required', 'integer', 'min:1', 'max:300'],
@@ -90,6 +92,7 @@ class ExamController extends Controller
             [
                 'title' => $data['title'],
                 'instructions' => $data['instructions'] ?? '',
+                'access_token' => isset($data['access_token']) ? Str::upper($data['access_token']) : null,
                 'starts_at' => $data['starts_at'] ?? null,
                 'ends_at' => $data['ends_at'] ?? null,
                 'duration_minutes' => $data['duration_minutes'],
@@ -450,6 +453,21 @@ class ExamController extends Controller
             return redirect()->route('exams.index')->with('warning', 'Ujian hanya dapat dimulai pada jadwal yang ditentukan.');
         }
 
+        // Token hanya diminta saat memulai; masuk kembali ke sesi yang sudah ada tidak memerlukannya.
+        if ($exam->access_token && !$exam->attempts()->where('account_id', $account->id)->exists()) {
+            // Dibatasi per akun, bukan per IP: satu sekolah bisa berbagi IP yang sama.
+            $limiterKey = "exam-token:{$exam->id}:{$account->id}";
+            if (RateLimiter::tooManyAttempts($limiterKey, 5)) {
+                return redirect()->route('exams.index')->with('warning', 'Terlalu banyak percobaan token. Coba lagi dalam ' . RateLimiter::availableIn($limiterKey) . ' detik.');
+            }
+            $input = $request->input('access_token');
+            if (!is_string($input) || !hash_equals($exam->access_token, Str::upper(trim($input)))) {
+                RateLimiter::hit($limiterKey, 60);
+                return redirect()->route('exams.index')->with('warning', 'Token ujian salah. Minta token kepada pengawas.');
+            }
+            RateLimiter::clear($limiterKey);
+        }
+
         $attempt = ExamAttempt::firstOrCreate(
             ['exam_id' => $exam->id, 'account_id' => $account->id],
             $this->newAttemptData($exam)
@@ -489,7 +507,8 @@ class ExamController extends Controller
 
         session(['exam_mode' => true]);
         $questionsById = $exam->questions()->whereIn('id', $attempt->question_order ?? [])->get()->keyBy('id');
-        $questions = collect($attempt->question_order ?? [])
+        $stage = $this->stage($attempt, $questionsById);
+        $questions = collect($this->stageQuestionIds($attempt, $questionsById))
             ->map(function ($id) use ($questionsById, $attempt) {
                 $question = $questionsById->get($id);
                 if (!$question) {
@@ -523,6 +542,7 @@ class ExamController extends Controller
             'exam' => $exam,
             'attempt' => $attempt,
             'questions' => $questions,
+            'stage' => $stage,
         ])->header('Cache-Control', 'no-store, private');
     }
 
@@ -541,7 +561,8 @@ class ExamController extends Controller
                 return response()->json(['message' => 'Sesi ujian tidak aktif atau waktu telah habis.'], 409);
             }
 
-            $allowedIds = array_map('strval', $attempt->question_order ?? []);
+            // Hanya soal tahap yang sedang dibuka; tes akademik terkunci setelah lanjut.
+            $allowedIds = array_map('strval', $this->stageQuestionIds($attempt, $exam->questions()->get(['id', 'subject'])->keyBy('id')));
             $questions = ExamQuestion::where('exam_id', $exam->id)
                 ->whereIn('id', array_keys($data['answers']))
                 ->get()
@@ -621,10 +642,53 @@ class ExamController extends Controller
         if (!$this->ensureActive($attempt)) {
             return redirect()->route('exams.index')->with('warning', 'Sesi ujian sudah tidak aktif.');
         }
+        if ($this->stage($attempt, $exam->questions()->get(['id', 'subject'])->keyBy('id')) === 'academic') {
+            return redirect()->route('exams.take', $exam)->with('warning', 'Lanjutkan ke tes non akademik terlebih dahulu.');
+        }
         $this->finishAttempt($attempt, 'submitted');
         session()->forget('exam_mode');
 
         return redirect()->route('exams.index')->with('success', 'Jawaban ujian berhasil dikirim.');
+    }
+
+    public function continueToNonAcademic(Exam $exam)
+    {
+        $attempt = $this->ownedAttempt($exam);
+        if (!$this->ensureActive($attempt)) {
+            if ($attempt->status === 'submitted') {
+                session()->forget('exam_mode');
+                return redirect()->route('exams.index')->with('success', 'Waktu ujian berakhir. Jawaban yang tersimpan telah dikirim.');
+            }
+            return redirect()->route('exams.index')->with('warning', 'Sesi ujian sudah tidak aktif.');
+        }
+        if (!$attempt->academic_finished_at) {
+            $attempt->update(['academic_finished_at' => now()]);
+        }
+
+        return redirect()->route('exams.take', $exam);
+    }
+
+    /** 'academic' atau 'non_academic'; null bila paket hanya berisi satu kelompok. */
+    private function stage(ExamAttempt $attempt, $questionsById): ?string
+    {
+        [$nonAcademic, $academic] = $questionsById->partition(fn (ExamQuestion $question) => $question->isNonAcademic());
+        if ($nonAcademic->isEmpty() || $academic->isEmpty()) {
+            return null;
+        }
+
+        return $attempt->academic_finished_at ? 'non_academic' : 'academic';
+    }
+
+    private function stageQuestionIds(ExamAttempt $attempt, $questionsById): array
+    {
+        $ids = $attempt->question_order ?? [];
+        $stage = $this->stage($attempt, $questionsById);
+        if ($stage === null) {
+            return $ids;
+        }
+
+        return array_values(array_filter($ids, fn ($id) => $questionsById->has($id)
+            && $questionsById->get($id)->isNonAcademic() === ($stage === 'non_academic')));
     }
 
     private function studentRecords(): array
@@ -650,6 +714,8 @@ class ExamController extends Controller
         [$scale, $academic] = $exam->questions()->get()->partition(fn (ExamQuestion $question) => $question->isScale());
         $questions = $academic
             ->groupBy(fn (ExamQuestion $question) => (string) $question->subject)
+            // Mapel akademik dulu, baru TPA (non akademik).
+            ->sortBy(fn ($group) => (int) $group->first()->isNonAcademic())
             ->flatMap(fn ($group) => $exam->shuffle_questions ? $group->shuffle() : $group)
             ->concat($scale)
             ->values();

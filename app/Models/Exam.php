@@ -11,6 +11,7 @@ class Exam extends Model
         'type',
         'title',
         'instructions',
+        'access_token',
         'starts_at',
         'ends_at',
         'duration_minutes',
@@ -19,6 +20,8 @@ class Exam extends Model
         'shuffle_options',
         'results_released',
     ];
+
+    protected $hidden = ['access_token'];
 
     protected $casts = [
         'starts_at' => 'datetime',

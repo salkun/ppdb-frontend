@@ -296,6 +296,14 @@
                                 <label class="form-label fw-semibold small" for="exam-end-{{ $type }}">Jadwal selesai</label>
                                 <input id="exam-end-{{ $type }}" type="datetime-local" name="ends_at" class="form-control" value="{{ old('ends_at', $exam?->ends_at?->format('Y-m-d\TH:i')) }}">
                             </div>
+                            <div class="col-sm-6 col-lg-5">
+                                <label class="form-label fw-semibold small" for="exam-token-{{ $type }}">Token ujian <span class="text-muted fw-normal">(opsional)</span></label>
+                                <div class="input-group">
+                                    <input id="exam-token-{{ $type }}" name="access_token" class="form-control text-uppercase" minlength="4" maxlength="20" pattern="[A-Za-z0-9]+" autocomplete="off" value="{{ old('access_token', $exam?->access_token) }}" placeholder="Tanpa token">
+                                    <button type="button" class="btn btn-outline-primary" onclick="this.previousElementSibling.value = Array.from(crypto.getRandomValues(new Uint8Array(6)), function (n) { return 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]; }).join('');">Acak</button>
+                                </div>
+                                <div class="form-text">Siswa wajib memasukkan token ini sebelum memulai. Klik Simpan Pengaturan setelah mengubah.</div>
+                            </div>
                             <div class="col-12">
                                 <label class="form-label fw-semibold small" for="exam-instructions-{{ $type }}">Petunjuk untuk siswa <span class="text-muted fw-normal">(opsional)</span></label>
                                 <textarea id="exam-instructions-{{ $type }}" name="instructions" class="form-control" rows="2" maxlength="5000" placeholder="Tuliskan petunjuk pengerjaan ujian...">{{ old('instructions', $exam?->instructions) }}</textarea>

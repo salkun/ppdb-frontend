@@ -33,7 +33,7 @@
 <div class="exam-shell">
     <div class="exam-status border-bottom mb-3">
         <div class="d-flex justify-content-between align-items-center gap-2">
-            <div><h1 class="h4 fw-bold mb-1">{{ $exam->title }}</h1><span id="saveStatus" class="small text-muted">Jawaban tersimpan otomatis</span></div>
+            <div><h1 class="h4 fw-bold mb-1">{{ $exam->title }}</h1>@if($stage)<div class="small fw-bold text-primary">{{ $stage === 'academic' ? 'Tahap 1 dari 2: Tes Akademik' : 'Tahap 2 dari 2: Tes Non Akademik' }}</div>@endif<span id="saveStatus" class="small text-muted">Jawaban tersimpan otomatis</span></div>
             <div class="badge bg-primary fs-6" id="examTimer" data-ends-at="{{ $attempt->ends_at->toIso8601String() }}" data-server-now="{{ now()->toIso8601String() }}">--:--:--</div>
         </div>
         <div class="d-flex justify-content-between align-items-center gap-2 mt-2">
@@ -53,9 +53,10 @@
             <form method="POST" action="{{ route('exams.resume', $exam) }}" class="mt-2">@csrf<button class="btn btn-warning" type="submit">Lanjutkan Ujian</button></form>
         </div>
     @endif
+    @if(session('warning'))<div class="alert alert-warning">{{ session('warning') }}</div>@endif
     <p class="text-secondary">{{ $exam->instructions }}</p>
 
-    <form id="examForm" method="POST" action="{{ route('exams.submit', $exam) }}">
+    <form id="examForm" method="POST" action="{{ route($stage === 'academic' ? 'exams.continue' : 'exams.submit', $exam) }}" data-stage="{{ $stage }}">
         @csrf
         @foreach($questions as $index => $question)
             @if($question['section'] && $question['section'] !== ($questions[$index - 1]['section'] ?? null))
@@ -77,7 +78,11 @@
 
         @if($attempt->status === 'in_progress')
             <div class="text-end mb-5">
-                <button type="submit" class="btn btn-success btn-lg">Kirim & Akhiri Ujian</button>
+                @if($stage === 'academic')
+                    <button type="submit" class="btn btn-primary btn-lg">Lanjut ke Tes Non Akademik</button>
+                @else
+                    <button type="submit" class="btn btn-success btn-lg">Kirim & Akhiri Ujian</button>
+                @endif
             </div>
         @endif
     </form>
@@ -263,9 +268,12 @@
         event.preventDefault();
         if (!automaticSubmit && Date.now() < deadline) {
             var unanswered = updateProgress();
+            var closing = form.dataset.stage === 'academic'
+                ? 'Lanjut ke tes non akademik? Jawaban akademik tidak bisa diubah lagi.'
+                : 'Kirim jawaban dan akhiri ujian?';
             var message = unanswered.length
-                ? unanswered.length + ' soal belum dijawab (nomor ' + unanswered.slice(0, 10).join(', ') + (unanswered.length > 10 ? ', ...' : '') + '). Tetap kirim dan akhiri ujian?'
-                : 'Semua soal sudah dijawab. Kirim jawaban dan akhiri ujian?';
+                ? unanswered.length + ' soal belum dijawab (nomor ' + unanswered.slice(0, 10).join(', ') + (unanswered.length > 10 ? ', ...' : '') + '). ' + closing
+                : 'Semua soal sudah dijawab. ' + closing;
             if (!window.confirm(message)) {
                 if (unanswered.length) goToQuestion(unanswered[0]);
                 return;

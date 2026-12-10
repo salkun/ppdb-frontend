@@ -12,6 +12,7 @@ class ExamAttempt extends Model
         'account_id',
         'status',
         'started_at',
+        'academic_finished_at',
         'ends_at',
         'completed_at',
         'violations',
@@ -25,6 +26,7 @@ class ExamAttempt extends Model
 
     protected $casts = [
         'started_at' => 'datetime',
+        'academic_finished_at' => 'datetime',
         'ends_at' => 'datetime',
         'completed_at' => 'datetime',
         'last_violation_at' => 'datetime',

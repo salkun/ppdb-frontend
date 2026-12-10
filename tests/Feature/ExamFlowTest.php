@@ -613,14 +613,20 @@ class ExamFlowTest extends TestCase
             $this->withSession($session)->get(route('exams.take', $exam))
                 ->assertOk()
                 ->assertSee('Matematika')
+                ->assertDontSee('Sangat Tidak Sesuai');
+
+            // Benar 1 dari 2 Matematika, 1 dari 1 PAI; SS positif = 4, STS negatif = 4.
+            $this->withSession($session)->postJson(route('exams.answers', $exam), [
+                'answers' => [$ids[0] => 'B', $ids[1] => 'D', $ids[2] => 'B'],
+            ])->assertOk();
+            $this->withSession($session)->post(route('exams.continue', $exam));
+            $this->withSession($session)->get(route('exams.take', $exam))
                 ->assertSee('Sangat Sesuai')
                 ->assertSee('Sangat Tidak Sesuai')
                 ->assertDontSee('STS')
                 ->assertDontSee('Kemandirian');
-
-            // Benar 1 dari 2 Matematika, 1 dari 1 PAI; SS positif = 4, STS negatif = 4.
             $this->withSession($session)->postJson(route('exams.answers', $exam), [
-                'answers' => [$ids[0] => 'B', $ids[1] => 'D', $ids[2] => 'B', $ids[3] => 'A', $ids[4] => 'D'],
+                'answers' => [$ids[3] => 'A', $ids[4] => 'D'],
             ])->assertOk();
             $this->withSession($session)->post(route('exams.submit', $exam));
 
@@ -766,6 +772,81 @@ class ExamFlowTest extends TestCase
             $this->withSession($admin)->delete($url)->assertSessionHas('success');
             $this->assertNull($attempt->fresh());
             $this->assertSame(0, $exam->attempts()->count());
+        } finally {
+            $exam?->delete();
+            $registration->delete();
+            $account->delete();
+        }
+    }
+
+    public function test_academic_part_is_closed_before_the_non_academic_part_opens(): void
+    {
+        [$account, $registration] = $this->createEligibleStudent('reguler');
+        $exam = Exam::create([
+            'type' => 'general', 'title' => 'Dua Tahap', 'duration_minutes' => 30, 'published' => true,
+            'starts_at' => now()->subMinute(), 'ends_at' => now()->addHour(),
+            'shuffle_questions' => false, 'shuffle_options' => false,
+        ]);
+        try {
+            $make = fn (int $position, string $subject) => $exam->questions()->create([
+                'position' => $position, 'subject' => $subject, 'question' => "Soal {$subject}?",
+                'options' => ['A' => 'Satu', 'B' => 'Dua', 'C' => 'Tiga', 'D' => 'Empat'], 'correct_option' => 'A',
+            ]);
+            $tpa = $make(1, 'TPA');
+            $math = $make(2, 'Matematika');
+            $session = ['account_id' => $account->id, 'email' => $account->email, 'api_token' => 'token'];
+
+            $this->withSession($session)->post(route('exams.start', $exam))->assertRedirect(route('exams.take', $exam));
+            $this->withSession($session)->get(route('exams.take', $exam))
+                ->assertSee('Lanjut ke Tes Non Akademik')->assertSee('Soal Matematika?')->assertDontSee('Soal TPA?');
+            $this->withSession($session)->postJson(route('exams.answers', $exam), ['answers' => [$tpa->id => 'A']])->assertStatus(422);
+            $this->withSession($session)->postJson(route('exams.answers', $exam), ['answers' => [$math->id => 'A']])->assertOk();
+            $this->withSession($session)->post(route('exams.submit', $exam))->assertRedirect(route('exams.take', $exam));
+
+            $this->withSession($session)->post(route('exams.continue', $exam))->assertRedirect(route('exams.take', $exam));
+            $this->withSession($session)->get(route('exams.take', $exam))
+                ->assertSee('Soal TPA?')->assertDontSee('Soal Matematika?')->assertSee('Kirim & Akhiri Ujian', false);
+            $this->withSession($session)->postJson(route('exams.answers', $exam), ['answers' => [$math->id => 'B']])->assertStatus(422);
+            $this->withSession($session)->post(route('exams.submit', $exam))->assertRedirect(route('exams.index'));
+
+            $attempt = ExamAttempt::where('exam_id', $exam->id)->where('account_id', $account->id)->firstOrFail();
+            $this->assertSame('submitted', $attempt->status);
+            $this->assertSame('A', $attempt->answers[$math->id]);
+        } finally {
+            $exam->delete();
+            $registration->delete();
+            $account->delete();
+        }
+    }
+
+    public function test_exam_cannot_start_without_the_token_set_by_admin(): void
+    {
+        [$account, $registration] = $this->createEligibleStudent('reguler');
+        $admin = ['admin_api_token' => 'admin-token', 'is_admin' => true];
+        $session = ['account_id' => $account->id, 'email' => $account->email, 'api_token' => 'token'];
+        $exam = null;
+        try {
+            $this->withSession($admin)->post('/admin/ppdb/exams', [
+                'type' => 'general', 'title' => 'Bertoken', 'duration_minutes' => 30, 'published' => '1',
+                'starts_at' => now()->subMinute()->format('Y-m-d H:i:s'),
+                'ends_at' => now()->addHour()->format('Y-m-d H:i:s'), 'access_token' => 'abc123',
+            ])->assertSessionHas('success');
+            $exam = Exam::where('type', 'general')->firstOrFail();
+            $this->assertSame('ABC123', $exam->access_token);
+            $exam->questions()->create([
+                'position' => 1, 'question' => 'Contoh?',
+                'options' => ['A' => 'Satu', 'B' => 'Dua', 'C' => 'Tiga', 'D' => 'Empat'], 'correct_option' => 'A',
+            ]);
+
+            $this->withSession($session)->get('/exams')->assertSee('Token ujian dari pengawas')->assertDontSee('ABC123');
+            foreach ([[], ['access_token' => 'SALAH1']] as $payload) {
+                $this->withSession($session)->post(route('exams.start', $exam), $payload)->assertRedirect(route('exams.index'));
+            }
+            $this->assertSame(0, $exam->attempts()->count());
+
+            $this->withSession($session)->post(route('exams.start', $exam), ['access_token' => ' abc123 '])
+                ->assertRedirect(route('exams.take', $exam));
+            $this->assertSame(1, $exam->attempts()->count());
         } finally {
             $exam?->delete();
             $registration->delete();

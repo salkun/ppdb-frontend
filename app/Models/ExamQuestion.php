@@ -44,6 +44,12 @@ class ExamQuestion extends Model
         return self::isScaleSubject($this->subject);
     }
 
+    /** Non akademik: TPA dan asesmen kesiapan. Mapel lainnya akademik. */
+    public function isNonAcademic(): bool
+    {
+        return $this->isScale() || str_starts_with(strtoupper(trim((string) $this->subject)), 'TPA');
+    }
+
     public function exam(): BelongsTo
     {
         return $this->belongsTo(Exam::class);
