@@ -22,7 +22,7 @@
         <div class="card border-0 shadow-sm rounded-3 mb-4">
             <div class="card-body">
                 <h5 class="fw-bold">Selesaikan persyaratan untuk membuka ujian</h5>
-                <p class="text-muted">Ujian terbuka setelah formulir lengkap, seluruh berkas wajib diunggah, dan pembayaran terverifikasi.</p>
+                <p class="text-muted">Ujian terbuka setelah formulir pendaftaran terisi lengkap.</p>
                 <ul class="mb-0">@foreach($missingRequirements as $item)<li>{{ $item }}</li>@endforeach</ul>
                 <a href="{{ route('dashboard') }}" class="btn btn-outline-primary mt-3">Kembali ke Dashboard PPDB</a>
             </div>

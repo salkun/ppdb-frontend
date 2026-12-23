@@ -11,23 +11,20 @@
     <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('logo/favicon-64x64.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('logo/favicon-128x128.png') }}">
 
-    <!-- Google Fonts: Geist Sans, Geist Mono, Newsreader (Editorial Serif) + Landing Page Fonts -->
+    <!-- Google Fonts: satu permintaan untuk semua font yang dipakai (Geist, Geist Mono, Plus Jakarta Sans, Chivo, Material Symbols) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Chivo:wght@700;800;900&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Chivo:wght@700;800;900&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 
     <!-- Bootstrap 5.3 CSS Core -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 
-    <!-- Phosphor Icons (Lightweight CSS Font) -->
-    <link rel="stylesheet" type="text/css" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
-    <link rel="stylesheet" type="text/css" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
-
     <!-- Central PPDB Theme -->
     <link rel="stylesheet" href="{{ asset('css/ppdb-theme.css') }}?v={{ @filemtime(public_path('css/ppdb-theme.css')) ?: '2.1' }}">
 
+    @if(session()->has('api_token'))
+        <link rel="stylesheet" href="{{ asset('css/graduation.css') }}?v={{ @filemtime(public_path('css/graduation.css')) }}">
+    @endif
     @stack('styles')
 </head>
 <body class="{{ session('exam_mode') ? 'exam-mode' : '' }}">
@@ -101,6 +98,12 @@
                                 </a>
                             </li>
                             <li>
+                                <a class="db-sidebar-link {{ request()->routeIs('graduation.*') ? 'active' : '' }}" href="{{ route('graduation.index') }}">
+                                    <span class="material-symbols-outlined">campaign</span>
+                                    <span>Pengumuman</span>
+                                </a>
+                            </li>
+                            <li>
                                 <a class="db-sidebar-link" href="{{ route('home') }}">
                                     <span class="material-symbols-outlined">info</span>
                                     <span>Informasi & Alur</span>
@@ -148,6 +151,7 @@
                             <li><a class="db-sidebar-link {{ request()->routeIs('ppdb.upload') ? 'active' : '' }}" href="{{ route('ppdb.upload') }}"><span class="material-symbols-outlined">cloud_upload</span><span>Upload Berkas</span></a></li>
                             <li><a class="db-sidebar-link {{ request()->routeIs('ppdb.test-card') ? 'active' : '' }}" href="{{ route('ppdb.test-card') }}"><span class="material-symbols-outlined">badge</span><span>Kartu Tes</span></a></li>
                             <li><a class="db-sidebar-link {{ request()->routeIs('exams.*') ? 'active' : '' }}" href="{{ route('exams.index') }}"><span class="material-symbols-outlined">quiz</span><span>Ujian Seleksi</span></a></li>
+                            <li><a class="db-sidebar-link {{ request()->routeIs('graduation.*') ? 'active' : '' }}" href="{{ route('graduation.index') }}"><span class="material-symbols-outlined">campaign</span><span>Pengumuman</span></a></li>
                             <li><a class="db-sidebar-link" href="{{ route('home') }}"><span class="material-symbols-outlined">info</span><span>Informasi & Alur</span></a></li>
                         </ul>
                     </div>
@@ -258,9 +262,9 @@
                         <span class="material-symbols-outlined">quiz</span>
                         <span>Ujian</span>
                     </a>
-                    <a href="{{ route('home') }}" class="db-mobile-tab">
-                        <span class="material-symbols-outlined">info</span>
-                        <span>Info</span>
+                    <a href="{{ route('graduation.index') }}" class="db-mobile-tab {{ request()->routeIs('graduation.*') ? 'active' : '' }}">
+                        <span class="material-symbols-outlined">campaign</span>
+                        <span>Hasil</span>
                     </a>
                 </div>
             </nav>
@@ -291,12 +295,15 @@
 
                 <nav class="lp-nav" id="lpDesktopNav">
                     <div class="lp-nav-pill-track">
-                        <a href="{{ $homePrefix }}#beranda" class="lp-nav-link active" data-section="beranda">Beranda</a>
+                        <a href="{{ $homePrefix }}#beranda" class="lp-nav-link {{ $isHome ? 'active' : '' }}" data-section="beranda">Beranda</a>
                         <a href="{{ $homePrefix }}#informasi" class="lp-nav-link" data-section="informasi">Informasi</a>
                         <a href="{{ $homePrefix }}#persyaratan" class="lp-nav-link" data-section="persyaratan">Persyaratan</a>
                         <a href="{{ $homePrefix }}#program" class="lp-nav-link" data-section="program">Program</a>
                         <a href="{{ $homePrefix }}#biaya" class="lp-nav-link" data-section="biaya">Biaya</a>
                         <a href="{{ $homePrefix }}#alur" class="lp-nav-link" data-section="alur">Alur</a>
+                        {{-- Menu Ruangan disembunyikan; halaman /ruangan tetap bisa dibuka lewat alamatnya.
+                        <a href="{{ route('ruangan') }}" class="lp-nav-link {{ request()->routeIs('ruangan') ? 'active' : '' }}">Ruangan</a>
+                        --}}
                     </div>
                 </nav>
 
@@ -342,7 +349,7 @@
                     </button>
                 </div>
                 <nav class="lp-mobile-nav">
-                    <a href="{{ $homePrefix }}#beranda" class="lp-mobile-link active" data-section="beranda" onclick="document.getElementById('lpMobileDrawer').classList.remove('open')">
+                    <a href="{{ $homePrefix }}#beranda" class="lp-mobile-link {{ $isHome ? 'active' : '' }}" data-section="beranda" onclick="document.getElementById('lpMobileDrawer').classList.remove('open')">
                         <span class="material-symbols-outlined" style="font-size:22px;">home</span> Beranda
                     </a>
                     <a href="{{ $homePrefix }}#informasi" class="lp-mobile-link" data-section="informasi" onclick="document.getElementById('lpMobileDrawer').classList.remove('open')">
@@ -360,6 +367,11 @@
                     <a href="{{ $homePrefix }}#alur" class="lp-mobile-link" data-section="alur" onclick="document.getElementById('lpMobileDrawer').classList.remove('open')">
                         <span class="material-symbols-outlined" style="font-size:22px;">timeline</span> Alur
                     </a>
+                    {{-- Menu Ruangan disembunyikan.
+                    <a href="{{ route('ruangan') }}" class="lp-mobile-link {{ request()->routeIs('ruangan') ? 'active' : '' }}">
+                        <span class="material-symbols-outlined" style="font-size:22px;">meeting_room</span> Ruangan
+                    </a>
+                    --}}
                 </nav>
                 <div class="lp-mobile-panel-footer">
                     @if(session()->has('api_token'))
@@ -383,7 +395,7 @@
         <div style="max-width:1240px;margin:0 auto;padding:0 1rem;padding-top:calc(var(--lp-navbar-height, 80px) + 16px);">
             @if(session('success'))
                 <div class="alert-document alert-success alert-dismissible fade show d-flex align-items-center mb-3" role="alert">
-                    <i class="ph-bold ph-check-circle fs-5 me-2 flex-shrink-0"></i>
+                    <span class="material-symbols-outlined fs-5 me-2 flex-shrink-0">check_circle</span>
                     <div class="flex-grow-1">{{ session('success') }}</div>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                 </div>
@@ -391,7 +403,7 @@
 
             @if(session('error'))
                 <div class="alert-document alert-danger alert-dismissible fade show d-flex align-items-center mb-3" role="alert">
-                    <i class="ph-bold ph-warning-circle fs-5 me-2 flex-shrink-0"></i>
+                    <span class="material-symbols-outlined fs-5 me-2 flex-shrink-0">warning</span>
                     <div class="flex-grow-1">{{ session('error') }}</div>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                 </div>
@@ -400,7 +412,7 @@
             @if($errors->any())
                 <div class="alert-document alert-danger alert-dismissible fade show mb-3" role="alert">
                     <div class="d-flex align-items-center mb-1">
-                        <i class="ph-bold ph-x-circle fs-5 me-2"></i>
+                        <span class="material-symbols-outlined fs-5 me-2">cancel</span>
                         <strong>Periksa kembali beberapa isian berikut:</strong>
                     </div>
                     <ul class="mb-0 ps-3 small">
@@ -556,6 +568,12 @@
         });
     </script>
 
+    @if(!empty($graduationPopup))
+        @include('ppdb.partials.graduation-popup', ['result' => $graduationPopup, 'autoOpen' => $graduationAutoOpen, 'seenUrl' => route('graduation.seen')])
+    @endif
+    @if(session()->has('api_token'))
+        <script src="{{ asset('js/graduation.js') }}?v={{ @filemtime(public_path('js/graduation.js')) }}"></script>
+    @endif
     @stack('scripts')
 </body>
 </html>

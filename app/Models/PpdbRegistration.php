@@ -33,6 +33,15 @@ class PpdbRegistration extends Model
         'sync_status',
         'sync_message',
         'last_synced_at',
+        'graduation_status',
+        'graduation_major',
+        'graduation_chosen_major',
+        'graduation_note',
+        'graduation_decided_at',
+        'graduation_decided_by',
+        'graduation_seen_at',
+        'graduation_test_override',
+        'reregistration',
     ];
 
     protected $casts = [
@@ -40,6 +49,10 @@ class PpdbRegistration extends Model
         'payment_amount' => 'decimal:2',
         'payment_verified_at' => 'datetime',
         'last_synced_at' => 'datetime',
+        'graduation_decided_at' => 'datetime',
+        'graduation_seen_at' => 'datetime',
+        'graduation_test_override' => 'boolean',
+        'reregistration' => 'array',
     ];
 
     public function account()

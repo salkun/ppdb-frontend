@@ -8,6 +8,8 @@ use App\Http\Controllers\PpdbController;
 use App\Http\Controllers\AdminPasswordController;
 use App\Http\Controllers\AdminPpdbController;
 use App\Http\Controllers\ExamController;
+use App\Http\Controllers\GraduationController;
+use App\Http\Controllers\ReregistrationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -24,6 +26,11 @@ Route::get('/', function () {
     return view('welcome', ['announcement' => \App\Support\AnnouncementSetting::get('landing')]);
 })->name('home');
 
+// Penempatan ruangan observasi (data statis dari resources/data/ruangan.json)
+Route::get('/ruangan', function () {
+    return view('ruangan', ['data' => json_decode(file_get_contents(resource_path('data/ruangan.json')), true)]);
+})->name('ruangan');
+
 // File Server Fallback (Melayani berkas unggahan jika web server Apache/LiteSpeed melempar ke Laravel pada shared hosting)
 Route::get('/uploads/{folder}/{filename}', [PpdbController::class, 'serveUpload'])
     ->where('folder', 'ppdb_payments|ppdb_documents')
@@ -32,9 +39,9 @@ Route::get('/uploads/{folder}/{filename}', [PpdbController::class, 'serveUpload'
 // Autentikasi Calon Siswa (Publik)
 Route::controller(AuthController::class)->group(function () {
     Route::get('/register', 'showRegister')->name('register');
-    Route::post('/register', 'register')->name('register.submit')->middleware('throttle:3,1');
+    Route::post('/register', 'register')->name('register.submit')->middleware('throttle:10,1');
     Route::get('/login', 'showLogin')->name('login');
-    Route::post('/login', 'login')->name('login.submit')->middleware('throttle:5,1');
+    Route::post('/login', 'login')->name('login.submit')->middleware('throttle:20,1');
 });
 
 // Rute Terproteksi Calon Siswa (check.api.token)
@@ -64,6 +71,8 @@ Route::middleware(['check.api.token', 'exam.mode'])->group(function () {
     Route::get('/ppdb/test-card', [PpdbController::class, 'showTestCard'])->name('ppdb.test-card');
     Route::get('/ppdb/upload-berkas', [PpdbController::class, 'showUpload'])->name('ppdb.upload');
     Route::post('/ppdb/upload-berkas', [PpdbController::class, 'submitUpload'])->name('ppdb.upload.submit');
+    Route::get('/pengumuman', [GraduationController::class, 'studentIndex'])->name('graduation.index');
+    Route::post('/pengumuman/dibuka', [GraduationController::class, 'markSeen'])->name('graduation.seen');
     Route::get('/exams', [ExamController::class, 'studentIndex'])->name('exams.index');
     Route::post('/exams/{exam}/start', [ExamController::class, 'start'])->name('exams.start');
     Route::get('/exams/{exam}', [ExamController::class, 'take'])->name('exams.take');
@@ -98,7 +107,9 @@ Route::prefix('admin')->group(function () {
         Route::post('/ppdb/users', [AdminPpdbController::class, 'storeUser'])->name('admin.ppdb.users.store');
         Route::get('/ppdb/users/template', [AdminPpdbController::class, 'downloadUserTemplate'])->name('admin.ppdb.users.template');
         Route::post('/ppdb/users/import', [AdminPpdbController::class, 'importUsers'])->name('admin.ppdb.users.import');
-        Route::put('/ppdb/users/{id}', [AdminPpdbController::class, 'updateUser'])->name('admin.ppdb.users.update');
+        Route::post('/ppdb/users/reset-all-passwords', [AdminPpdbController::class, 'resetAllUserPasswords'])->name('admin.ppdb.users.reset-all-passwords');
+        Route::post('/ppdb/users/{id}/reset-password', [AdminPpdbController::class, 'resetUserPassword'])->name('admin.ppdb.users.reset-password');
+        Route::put('/ppdb/users/{id}',[AdminPpdbController::class, 'updateUser'])->name('admin.ppdb.users.update');
         Route::delete('/ppdb/users/{id}', [AdminPpdbController::class, 'destroyUser'])->name('admin.ppdb.users.destroy');
         
         // Modul Data Berkas
@@ -110,6 +121,17 @@ Route::prefix('admin')->group(function () {
         Route::get('/ppdb/payments', [AdminPpdbController::class, 'payments'])->name('admin.ppdb.payments');
         Route::get('/ppdb/announcement', [AdminPpdbController::class, 'announcement'])->name('admin.ppdb.announcement');
         Route::put('/ppdb/announcement', [AdminPpdbController::class, 'saveAnnouncement'])->name('admin.ppdb.announcement.save');
+        Route::controller(GraduationController::class)->prefix('ppdb/graduation')->name('admin.ppdb.graduation')->group(function () {
+            Route::get('/', 'adminIndex');
+            Route::put('/schedule', 'saveSchedule')->name('.schedule');
+            Route::delete('/schedule', 'cancelSchedule')->name('.schedule.cancel');
+            Route::put('/messages', 'saveMessages')->name('.messages');
+            Route::put('/decisions', 'saveDecisions')->name('.decisions');
+            Route::put('/{registration}/test', 'setTestOverride')->name('.test');
+            Route::get('/{registration}/preview', 'preview')->name('.preview');
+        });
+        Route::get('/ppdb/daftar-ulang', [ReregistrationController::class, 'index'])->name('admin.ppdb.reregistration');
+        Route::put('/ppdb/daftar-ulang', [ReregistrationController::class, 'save'])->name('admin.ppdb.reregistration.save');
         Route::get('/ppdb/exams', [ExamController::class, 'adminIndex'])->name('admin.ppdb.exams');
         Route::post('/ppdb/exams', [ExamController::class, 'saveExam'])->name('admin.ppdb.exams.save');
         Route::get('/ppdb/exams/template', [ExamController::class, 'questionTemplate'])->name('admin.ppdb.exams.template');

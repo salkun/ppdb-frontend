@@ -5369,3 +5369,11 @@ html {
 
 
 
+
+/* Navbar dengan 7 menu: rapatkan pada layar laptop kecil */
+@media (min-width: 1024px) and (max-width: 1199px) {
+    .lp-navbar-inner { gap: 0.5rem; }
+    .lp-nav-pill-track { gap: 0; }
+    .lp-nav-link { padding: 7px 7px; font-size: 12.5px; }
+    .lp-nav-actions .lp-btn-login span:not(.material-symbols-outlined) { display: none; }
+}

@@ -242,7 +242,8 @@
                                 <div class="db-major-card-desc">Program intensif hafalan Al-Qur'an dan tahsin tartil</div>
                             </label>
 
-                            {{-- 4. ICT --}}
+                            {{-- 4. ICT disembunyikan sementara; hanya tampil bagi yang sudah terlanjur memilihnya --}}
+                            @if(($formData['major'] ?? null) === 'ict')
                             <label class="db-major-card {{ $currMajor === 'ict' ? 'selected' : '' }}" onclick="selectMajorCard(this)">
                                 <div class="db-major-card-icon" style="background:#7c3aed;">
                                     <span class="material-symbols-outlined">computer</span>
@@ -254,6 +255,7 @@
                                 </div>
                                 <div class="db-major-card-desc">Teknologi informasi, dasar pemrograman & multimedia</div>
                             </label>
+                            @endif
                         </div>
                     </div>
 

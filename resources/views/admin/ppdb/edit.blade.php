@@ -363,7 +363,7 @@
                         <option value="rejected" {{ $rStatus === 'rejected' ? 'selected' : '' }}>Tidak Lolos (REJECTED)</option>
                     </select>
                     <div class="form-text small" style="font-size: 11.5px;">
-                        Catatan: mengubah ke 'accepted' di sini tidak memeriksa kelengkapan. Gunakan tombol Terima Siswa di Dossier.
+                        Status ini hanya untuk data admin. Hasil yang dilihat siswa diatur di halaman Kelulusan.
                     </div>
                 </div>
 

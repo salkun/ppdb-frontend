@@ -88,16 +88,7 @@ class ExamEligibilityService
             }
         }
 
-        $documents = ppdb_get_student_documents($registration);
-        foreach (['kk' => 'Kartu Keluarga', 'akta' => 'Akta Kelahiran', 'nisn' => 'Bukti NISN', 'foto' => 'Pas foto'] as $key => $label) {
-            if (empty($documents['items'][$key]['has_file'])) {
-                $missing[] = $label;
-            }
-        }
-
-        if ($registration->payment_status !== 'paid') {
-            $missing[] = 'Pembayaran terverifikasi';
-        }
+        // Syarat ujian hanya kelengkapan formulir; berkas dan pembayaran tidak lagi diwajibkan.
 
         return $missing;
     }

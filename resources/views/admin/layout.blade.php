@@ -11,17 +11,10 @@
     <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('logo/favicon-64x64.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('logo/favicon-128x128.png') }}">
 
-    <!-- Google Fonts: Plus Jakarta Sans -->
+    <!-- Google Fonts: Plus Jakarta Sans + Material Symbols Outlined dalam satu permintaan -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Material Symbols Outlined -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-
-    <!-- Phosphor Icons (For Dossier & Edit icons) -->
-    <link rel="stylesheet" type="text/css" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
-    <link rel="stylesheet" type="text/css" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 
     <!-- Bootstrap 5.3 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
@@ -102,6 +95,18 @@
                         <a class="admin-nav-link {{ request()->routeIs('admin.ppdb.announcement') ? 'active' : '' }}" href="{{ route('admin.ppdb.announcement') }}">
                             <span class="material-symbols-outlined">campaign</span>
                             <span>Pengumuman Siswa</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="admin-nav-link {{ request()->routeIs('admin.ppdb.graduation*') ? 'active' : '' }}" href="{{ route('admin.ppdb.graduation') }}">
+                            <span class="material-symbols-outlined">school</span>
+                            <span>Kelulusan</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="admin-nav-link {{ request()->routeIs('admin.ppdb.reregistration*') ? 'active' : '' }}" href="{{ route('admin.ppdb.reregistration') }}">
+                            <span class="material-symbols-outlined">fact_check</span>
+                            <span>Daftar Ulang</span>
                         </a>
                     </li>
                     <li>
@@ -218,6 +223,18 @@
                             <a class="admin-nav-link {{ request()->routeIs('admin.ppdb.announcement') ? 'active' : '' }}" href="{{ route('admin.ppdb.announcement') }}">
                                 <span class="material-symbols-outlined">campaign</span>
                                 <span>Pengumuman Siswa</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="admin-nav-link {{ request()->routeIs('admin.ppdb.graduation*') ? 'active' : '' }}" href="{{ route('admin.ppdb.graduation') }}">
+                                <span class="material-symbols-outlined">school</span>
+                                <span>Kelulusan</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="admin-nav-link {{ request()->routeIs('admin.ppdb.reregistration*') ? 'active' : '' }}" href="{{ route('admin.ppdb.reregistration') }}">
+                                <span class="material-symbols-outlined">fact_check</span>
+                                <span>Daftar Ulang</span>
                             </a>
                         </li>
                         <li>

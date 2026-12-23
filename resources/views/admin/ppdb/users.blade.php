@@ -185,7 +185,14 @@
 
         <!-- Tombol Tambah & Import User -->
         <div class="col-lg-5 d-flex justify-content-lg-end gap-2 flex-wrap">
-            <button type="button" 
+            <button type="button"
+                    class="btn btn-outline-danger fw-semibold d-inline-flex align-items-center gap-1 shadow-sm px-3"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalResetAllPasswords">
+                <span class="material-symbols-outlined" style="font-size:18px;">lock_reset</span>
+                <span>Reset Semua Sandi</span>
+            </button>
+            <button type="button"
                     class="btn btn-outline-success fw-semibold d-inline-flex align-items-center gap-1 shadow-sm px-3" 
                     data-bs-toggle="modal" 
                     data-bs-target="#modalImportExcel">
@@ -330,6 +337,21 @@
                                         onclick="openEditUserModal(JSON.parse(this.dataset.user))">
                                     <span class="material-symbols-outlined" style="font-size:17px;">edit</span>
                                 </button>
+
+                                <!-- Tombol Reset Sandi (ke kata sandi bawaan) -->
+                                @if(!empty($u['registration_id']))
+                                    <form method="POST" action="{{ route('admin.ppdb.users.reset-password', $u['registration_id']) }}" class="d-inline"
+                                          data-confirm="Reset kata sandi {{ $u['full_name'] }} menjadi kata sandi bawaan?"
+                                          onsubmit="return confirm(this.dataset.confirm);">
+                                        @csrf
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-warning p-1 d-inline-flex align-items-center justify-content-center"
+                                                style="width: 32px; height: 32px;"
+                                                title="Reset kata sandi ke bawaan">
+                                            <span class="material-symbols-outlined" style="font-size:17px;">lock_reset</span>
+                                        </button>
+                                    </form>
+                                @endif
 
                                 <!-- Tombol Lihat Dossier -->
                                 @if(!empty($u['registration_id']))
@@ -673,6 +695,33 @@
                         <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
                         <span>Ya, Hapus Akun Sekarang</span>
                     </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================
+     MODAL: RESET SEMUA KATA SANDI
+     ======================================================== -->
+<div class="modal fade" id="modalResetAllPasswords" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger-subtle">
+                <h6 class="modal-title fw-bold text-danger mb-0">Reset Kata Sandi Semua Akun Siswa</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ route('admin.ppdb.users.reset-all-passwords') }}">
+                @csrf
+                <div class="modal-body p-4">
+                    <p class="small mb-2">Semua akun calon siswa akan memakai kata sandi <strong>{{ \App\Http\Controllers\AdminPpdbController::DEFAULT_STUDENT_PASSWORD }}</strong>. Kata sandi lama tidak dapat dikembalikan. Akun admin tidak terpengaruh.</p>
+                    <div class="alert alert-warning p-2 small">Kata sandi yang sama untuk semua akun berisiko: siapa pun yang mengetahuinya bisa masuk ke akun siswa lain. Minta siswa menggantinya setelah masuk.</div>
+                    <label class="form-label small fw-bold" for="resetAllConfirm">Ketik <code>RESET</code> untuk melanjutkan</label>
+                    <input type="text" class="form-control" id="resetAllConfirm" name="confirm" autocomplete="off" required>
+                </div>
+                <div class="modal-footer bg-light px-4 py-3">
+                    <button type="button" class="btn btn-outline-secondary fw-semibold" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger fw-semibold">Reset Semua Sandi</button>
                 </div>
             </form>
         </div>

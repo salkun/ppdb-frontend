@@ -157,6 +157,55 @@ class ExamFlowTest extends TestCase
         }
     }
 
+    public function test_student_can_take_exam_with_only_the_form_filled_without_payment_or_documents(): void
+    {
+        [$account, $registration] = $this->createEligibleStudent('bahasa');
+        $formData = $registration->form_data;
+        unset($formData['documents']);
+        $registration->update(['payment_status' => 'unpaid', 'form_data' => $formData]);
+
+        $exam = Exam::create([
+            'type' => 'language',
+            'title' => 'Tes Bahasa Tanpa Syarat Bayar',
+            'duration_minutes' => 30,
+            'published' => true,
+            'starts_at' => now()->subMinute(),
+            'ends_at' => now()->addHour(),
+            'shuffle_questions' => false,
+            'shuffle_options' => false,
+        ]);
+        $exam->questions()->create([
+            'position' => 1,
+            'question' => 'Contoh?',
+            'options' => ['A' => 'Satu', 'B' => 'Dua', 'C' => 'Tiga', 'D' => 'Empat'],
+            'correct_option' => 'A',
+        ]);
+
+        try {
+            $session = [
+                'api_token' => 'local_auth_' . $account->id,
+                'account_id' => $account->id,
+                'email' => $account->email,
+            ];
+
+            $this->withSession($session)->get('/exams')
+                ->assertOk()
+                ->assertSee('Tes Bahasa Tanpa Syarat Bayar')
+                ->assertDontSee('Pembayaran terverifikasi')
+                ->assertDontSee('Kartu Keluarga');
+
+            $this->withSession($session)->post(route('exams.start', $exam));
+            $this->assertDatabaseHas('exam_attempts', [
+                'exam_id' => $exam->id,
+                'account_id' => $account->id,
+            ]);
+        } finally {
+            $exam->delete();
+            $registration->delete();
+            $account->delete();
+        }
+    }
+
     public function test_admin_can_export_exam_results_to_excel(): void
     {
         [$account, $registration] = $this->createEligibleStudent('bahasa');

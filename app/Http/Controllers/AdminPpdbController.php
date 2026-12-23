@@ -138,6 +138,8 @@ class AdminPpdbController extends Controller
             'payment_verified_at' => $reg->payment_verified_at ? $reg->payment_verified_at->toIso8601String() : null,
             'payment_verified_by' => $reg->payment_verified_by,
             'registration_status' => $reg->registration_status,
+            'graduation_status' => $reg->graduation_status,
+            'graduation_major' => $reg->graduation_major,
             'form_data' => $formData,
             'student_id' => $reg->student_id,
             'remote_id' => $reg->remote_id,
@@ -269,24 +271,14 @@ class AdminPpdbController extends Controller
                     ? $r['form_data']
                     : (is_string($r['form_data'] ?? null) ? json_decode($r['form_data'], true) : []);
 
-                $rawSchool = trim($formData['school_origin'] ?? ($r['student']['school_origin'] ?? ''));
+                $normalized = \App\Support\SchoolName::normalize($formData['school_origin'] ?? ($r['student']['school_origin'] ?? ''));
 
-                if ($rawSchool === '' || $rawSchool === '-') {
+                if ($normalized === null) {
                     $unfilledSchoolCount++;
                     continue;
                 }
 
                 $filledSchoolCount++;
-
-                // Normalisasi spasi berlebih dan kapitalisasi judul (mendukung kata berpenghubung seperti Al-Muhajirin)
-                $cleanSchool = preg_replace('/\s+/', ' ', $rawSchool);
-                $normalized = ucwords(mb_strtolower($cleanSchool), " \t\r\n\f\v-");
-                // Pertahankan kapitalisasi standar untuk akronim jenjang sekolah di Indonesia
-                $normalized = preg_replace_callback('/\b(sdn|sds|sd|min|mis|mi|smpn|smp|mts|sdit|miit|smpit)\b/i', function ($matches) {
-                    $upper = strtoupper($matches[0]);
-                    return $upper === 'MTS' ? 'MTs' : $upper;
-                }, $normalized);
-
                 $schoolCounts[$normalized] = ($schoolCounts[$normalized] ?? 0) + 1;
             }
 
@@ -648,6 +640,46 @@ class AdminPpdbController extends Controller
             Log::error('Admin Update User Error: ' . $e->getMessage(), ['exception' => $e]);
             return back()->with('error', 'Terjadi kesalahan saat memperbarui akun calon siswa. Silakan coba beberapa saat lagi.');
         }
+    }
+
+    /** Kata sandi bawaan saat admin mereset akun calon siswa. */
+    public const DEFAULT_STUDENT_PASSWORD = 'fullday123';
+
+    /**
+     * Reset kata sandi satu akun calon siswa ke kata sandi bawaan.
+     */
+    public function resetUserPassword(Request $request, string $id)
+    {
+        $reg = PpdbRegistration::with('account')
+            ->where('id', $id)
+            ->orWhere('account_id', $id)
+            ->orWhere('remote_id', $id)
+            ->first();
+
+        if (!$reg || !$reg->account) {
+            return back()->with('error', 'Akun calon siswa tidak ditemukan.');
+        }
+
+        $reg->account->update(['password' => Hash::make(self::DEFAULT_STUDENT_PASSWORD)]);
+        Log::info('Admin reset student password.', ['account_id' => $reg->account->id, 'admin' => session('admin_user.username')]);
+
+        return redirect()->route('admin.ppdb.users')->with('success', "Kata sandi akun '{$reg->account->full_name}' direset menjadi: " . self::DEFAULT_STUDENT_PASSWORD);
+    }
+
+    /**
+     * Reset kata sandi SEMUA akun calon siswa ke kata sandi bawaan (akun admin tidak tersentuh).
+     */
+    public function resetAllUserPasswords(Request $request)
+    {
+        $request->validate(['confirm' => ['required', 'in:RESET']], [
+            'confirm.in' => 'Ketik RESET (huruf besar) untuk mengonfirmasi.',
+            'confirm.required' => 'Ketik RESET (huruf besar) untuk mengonfirmasi.',
+        ]);
+
+        $count = PpdbAccount::query()->update(['password' => Hash::make(self::DEFAULT_STUDENT_PASSWORD)]);
+        Log::warning('Admin reset ALL student passwords.', ['count' => $count, 'admin' => session('admin_user.username')]);
+
+        return redirect()->route('admin.ppdb.users')->with('success', "Kata sandi {$count} akun calon siswa direset menjadi: " . self::DEFAULT_STUDENT_PASSWORD);
     }
 
     /**
@@ -1352,7 +1384,9 @@ class AdminPpdbController extends Controller
                 $wasPaid = $reg->payment_status === 'paid';
                 $reg->update($updateData);
                 if ($paymentStatus === 'paid' && !$wasPaid) {
-                    \App\Services\PaymentEmailService::sendVerified($reg->fresh());
+                    // Kirim email setelah respons terkirim agar admin tidak menunggu server SMTP.
+                    $paidRegistration = $reg->fresh();
+                    app()->terminating(fn () => \App\Services\PaymentEmailService::sendVerified($paidRegistration));
                 }
             }
 

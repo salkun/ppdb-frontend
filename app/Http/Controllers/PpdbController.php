@@ -118,35 +118,39 @@ class PpdbController extends Controller
                 ]);
             }
 
-            // 3. Kirim notifikasi ke Grup Telegram Panitia PPDB (Fail-safe)
-            try {
-                $studentData = [
-                    'full_name' => session('full_name', $registration?->account?->full_name ?? 'Calon Siswa'),
-                    'email' => session('email', $registration?->account?->email ?? '-'),
-                    'nik' => $registration?->account?->nik ?? ($registration?->form_data['nik'] ?? '-'),
-                    'phone' => $registration?->form_data['contact']['mobile_number'] ?? $registration?->account?->phone ?? '-',
-                    'sender_bank_name' => $senderBank,
-                    'sender_name' => $senderName,
-                ];
+            // 3. Kirim notifikasi ke Grup Telegram Panitia PPDB (Fail-safe).
+            // Dijalankan setelah respons terkirim agar siswa tidak menunggu API Telegram.
+            $studentData = [
+                'full_name' => session('full_name', $registration?->account?->full_name ?? 'Calon Siswa'),
+                'email' => session('email', $registration?->account?->email ?? '-'),
+                'nik' => $registration?->account?->nik ?? ($registration?->form_data['nik'] ?? '-'),
+                'phone' => $registration?->form_data['contact']['mobile_number'] ?? $registration?->account?->phone ?? '-',
+                'sender_bank_name' => $senderBank,
+                'sender_name' => $senderName,
+            ];
+            $registrationId = $registration?->id ?: null;
+            $notifyPath = $uploadDir . DIRECTORY_SEPARATOR . $filename;
 
-                $uploadedFilePath = $uploadDir . DIRECTORY_SEPARATOR . $filename;
-                $telegramFile = new \Illuminate\Http\UploadedFile(
-                    $uploadedFilePath,
-                    $filename,
-                    File::mimeType($uploadedFilePath),
-                    null,
-                    true
-                );
+            app()->terminating(function () use ($telegramService, $studentData, $registrationId, $notifyPath, $filename, $paymentMethod) {
+                try {
+                    $telegramFile = new \Illuminate\Http\UploadedFile(
+                        $notifyPath,
+                        $filename,
+                        File::mimeType($notifyPath),
+                        null,
+                        true
+                    );
 
-                $telegramService->sendPaymentProofNotification(
-                    $telegramFile,
-                    $studentData,
-                    $registration?->id ?: null,
-                    $paymentMethod
-                );
-            } catch (\Throwable $telegramException) {
-                Log::warning('Notifikasi Telegram PPDB gagal dikirim: ' . $telegramException->getMessage());
-            }
+                    $telegramService->sendPaymentProofNotification(
+                        $telegramFile,
+                        $studentData,
+                        $registrationId,
+                        $paymentMethod
+                    );
+                } catch (\Throwable $telegramException) {
+                    Log::warning('Notifikasi Telegram PPDB gagal dikirim: ' . $telegramException->getMessage());
+                }
+            });
 
             $successMsg = $paymentMethod === 'cash'
                 ? 'Bukti kuitansi pembayaran tunai (cash) berhasil diunggah! Mohon menunggu verifikasi oleh panitia PPDB.'
@@ -176,7 +180,8 @@ class PpdbController extends Controller
             }
 
             $paymentStatus = $registrationModel->payment_status;
-            $registrationStatus = $registrationModel->registration_status;
+            $graduation = app(\App\Services\GraduationService::class)->resultFor($registrationModel);
+            $registrationStatus = $graduation ? ($graduation['passed'] ? 'accepted' : 'rejected') : 'pending';
 
             // Locking Check: If not paid, redirect to dashboard
             if ($paymentStatus !== 'paid') {
@@ -203,7 +208,7 @@ class PpdbController extends Controller
                 'id' => $registrationModel->remote_id ?: $registrationModel->id,
                 'account_id' => $registrationModel->account_id,
                 'payment_status' => $registrationModel->payment_status,
-                'registration_status' => $registrationModel->registration_status,
+                'registration_status' => $registrationStatus,
                 'form_data' => $formData,
             ];
 
@@ -232,6 +237,12 @@ class PpdbController extends Controller
         $motherStatus = $request->input('mother_status');
         $isMotherRequired = ($motherStatus === 'ada');
 
+        // ICT disembunyikan sementara: hanya diterima dari siswa yang sebelumnya sudah memilihnya.
+        $majors = ['reguler', 'bahasa', 'tahfidz'];
+        if (($this->getCurrentRegistration()?->form_data['major'] ?? null) === 'ict') {
+            $majors[] = 'ict';
+        }
+
         // 1. Validasi Input Form
         $validated = $request->validate([
             // Tahap 1: Biodata Pokok & Peminatan
@@ -240,7 +251,7 @@ class PpdbController extends Controller
             'full_name' => ['required', 'string', 'max:150'],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
-            'major' => ['required', 'string', 'in:reguler,bahasa,tahfidz,ict'],
+            'major' => ['required', 'string', 'in:' . implode(',', $majors)],
             'school_origin' => ['required', 'string', 'max:150'],
             'school_origin_address' => ['required', 'string', 'max:255'],
 

@@ -753,7 +753,7 @@ class PpdbFlowTest extends TestCase
             'full_name' => 'Budi Santoso',
             'first_name' => 'Budi',
             'last_name' => 'Santoso',
-            'major' => 'ict',
+            'major' => 'bahasa',
             'school_origin' => 'SD Negeri 1 Purwakarta',
             'school_origin_address' => 'Jl. Veteran No. 10',
             'family_card_number' => '3201011212120010',
@@ -778,6 +778,13 @@ class PpdbFlowTest extends TestCase
             'father_status' => 'meninggal',
             'mother_status' => 'cerai',
         ];
+
+        $response = $this->withSession([
+            'api_token' => 'local_auth_' . $account->id,
+            'account_id' => $account->id,
+            'full_name' => $account->full_name,
+            'email' => $account->email,
+        ])->post('/ppdb/form', ['major' => 'ict'] + $postData)->assertSessionHasErrors('major');
 
         $response = $this->withSession([
             'api_token' => 'local_auth_' . $account->id,

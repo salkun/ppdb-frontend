@@ -90,6 +90,8 @@ class PpdbExportService
             'Nominal Bayar (Rp)',
             'Status Seleksi',
             'Status Formulir',
+            'Hasil Kelulusan',
+            'Jurusan Diterima',
         ];
     }
 
@@ -211,6 +213,12 @@ class PpdbExportService
                 number_format((float) ($reg['payment_amount'] ?? 0), 0, ',', '.'),
                 $rStatusLabel,
                 $formStatusLabel,
+                match ($reg['graduation_status'] ?? null) {
+                    'lulus' => 'Lulus',
+                    'tidak_lulus' => 'Tidak Lulus',
+                    default => '-',
+                },
+                strtoupper($reg['graduation_major'] ?? '') ?: '-',
             ];
         }
 
@@ -347,7 +355,7 @@ class PpdbExportService
         $sheetXml .= '    <col min="35" max="37" width="22" customWidth="1"/>' . "\n"; // Pddk/Pkj/Pgh Ibu
         $sheetXml .= '    <col min="38" max="38" width="18" customWidth="1"/>' . "\n"; // HP Ibu
         $sheetXml .= '    <col min="39" max="40" width="22" customWidth="1"/>' . "\n"; // Wali
-        $sheetXml .= '    <col min="41" max="44" width="20" customWidth="1"/>' . "\n"; // Status
+        $sheetXml .= '    <col min="41" max="46" width="20" customWidth="1"/>' . "\n"; // Status
         $sheetXml .= '  </cols>' . "\n";
 
         $sheetXml .= '  <sheetData>' . "\n";

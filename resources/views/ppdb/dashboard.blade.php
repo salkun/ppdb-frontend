@@ -353,7 +353,7 @@
                     <div class="db-next-step-content">
                         @if($registrationStatus === 'accepted')
                             <div class="db-next-step-title">🎉 Selamat! Anda Resmi Diterima di SMPS2 Al-Muhajirin</div>
-                            <div class="db-next-step-desc">Semua berkas telah diverifikasi dan Anda dinyatakan lolos seleksi. Silakan unduh / cetak kartu tanda peserta untuk daftar ulang.</div>
+                            <div class="db-next-step-desc">Semua berkas telah diverifikasi dan Anda dinyatakan lolos seleksi. Lihat penempatan jurusan di halaman Pengumuman.</div>
                         @else
                             <div class="db-next-step-title">Semua Tahap Selesai: Formulir & Berkas Lengkap (100%)</div>
                             <div class="db-next-step-desc">Biodata dan seluruh 4 dokumen persyaratan telah tersimpan di sistem panitia. Silakan simpan / cetak Kartu Tanda Peserta Ujian Anda.</div>
@@ -751,7 +751,7 @@
             <h5>Ujian Seleksi</h5>
             <span class="db-action-status" style="background:rgba(214,227,255,0.6);color:var(--lp-primary);">Lihat Akses</span>
         </a>
-        <a href="#pengumuman" class="db-action-card" onclick="document.getElementById('pengumuman').scrollIntoView({behavior:'smooth'});return false;">
+        <a href="{{ route('graduation.index') }}" class="db-action-card">
             <div class="db-action-icon" style="background:var(--lp-yellow);color:#451a03;"><span class="material-symbols-outlined">campaign</span></div>
             <h5>Pengumuman</h5>
             <span class="db-action-status" style="background:var(--lp-yellow-light);color:var(--lp-yellow-dark);">Lihat</span>
@@ -767,11 +767,11 @@
                 <span class="material-symbols-outlined" style="font-size:28px;">celebration</span>
             </div>
             <div style="flex:1;min-width:200px;">
-                <div style="font-family:var(--font-headline);font-size:18px;font-weight:800;color:var(--lp-green);">🎉 Selamat! Anda Resmi Diterima</div>
-                <div style="font-size:13px;color:var(--lp-on-surface-variant);margin-top:4px;">Calon siswa telah diterima resmi di SMPS2 Al-Muhajirin. Silakan cetak kartu tes untuk tahap selanjutnya.</div>
+                <div style="font-family:var(--font-headline);font-size:18px;font-weight:800;color:var(--lp-green);">🎉 Selamat! Anda Dinyatakan Lulus</div>
+                <div style="font-size:13px;color:var(--lp-on-surface-variant);margin-top:4px;">Penempatan jurusan: <strong>{{ $graduation['placement_label'] ?? '-' }}</strong>. Lihat rincian dan pesan panitia di halaman Pengumuman.</div>
             </div>
-            <a href="{{ route('ppdb.test-card') }}" class="db-feature-btn db-feature-btn-success">
-                <span class="material-symbols-outlined" style="font-size:16px;">print</span> Cetak Kartu Tes
+            <a href="{{ route('graduation.index') }}" class="db-feature-btn db-feature-btn-success">
+                <span class="material-symbols-outlined" style="font-size:16px;">campaign</span> Lihat Pengumuman
             </a>
         </div>
     @elseif($registrationStatus === 'rejected')
@@ -901,12 +901,12 @@
 @endsection
 
 @if(!empty($announcement['enabled']))
-    <div class="student-announcement-overlay {{ session('show_announcement_popup') ? 'is-open' : '' }}"
+    <div class="student-announcement-overlay {{ session('show_announcement_popup') && empty($graduationUnseen) ? 'is-open' : '' }}"
          id="studentAnnouncementModal"
          role="dialog"
          aria-modal="true"
          aria-labelledby="studentAnnouncementModalTitle"
-         aria-hidden="{{ session('show_announcement_popup') ? 'false' : 'true' }}">
+         aria-hidden="{{ session('show_announcement_popup') && empty($graduationUnseen) ? 'false' : 'true' }}">
         <div class="student-announcement-dialog">
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
                 <div class="d-flex align-items-center gap-2 text-primary">

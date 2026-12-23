@@ -93,15 +93,10 @@
             <span class="material-symbols-outlined" style="font-size:18px;">delete</span>
             <span>Hapus</span>
         </button>
-        @if($rStatus !== 'accepted' && $pStatus === 'paid' && $hasForm)
-            <form action="{{ route('admin.ppdb.accept', $registration['id']) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menerima calon siswa ini?');" style="margin:0;">
-                @csrf
-                <button type="submit" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1">
-                    <span class="material-symbols-outlined" style="font-size:18px;">verified</span>
-                    <span>Terima Siswa</span>
-                </button>
-            </form>
-        @endif
+        <a href="{{ route('admin.ppdb.graduation', ['search' => $registration['account']['email'] ?? '']) }}" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1">
+            <span class="material-symbols-outlined" style="font-size:18px;">school</span>
+            <span>Atur Kelulusan</span>
+        </a>
     </div>
 </div>
 
@@ -398,28 +393,11 @@
                     </div>
                 @else
                     <p class="text-muted small mb-3">
-                        Menerima calon siswa akan otomatis menerbitkan akun siswa resmi dan mencatat seluruh berkas pendaftaran ke pangkalan data sekolah.
+                        Kelulusan dan penempatan jurusan diatur di halaman Kelulusan, dan baru terlihat siswa sesuai jadwal pengumuman.
                     </p>
                 @endif
 
-                @if($rStatus !== 'accepted')
-                    @if($pStatus !== 'paid')
-                        <button type="button" class="btn btn-light text-muted btn-sm w-100 border" disabled>
-                            Pembayaran Belum Lunas
-                        </button>
-                    @elseif(!$hasForm)
-                        <button type="button" class="btn btn-light text-muted btn-sm w-100 border" disabled>
-                            Formulir Belum Diisi Siswa
-                        </button>
-                    @else
-                        <form action="{{ route('admin.ppdb.accept', $registration['id']) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menerima calon siswa ini? Data akan diterbitkan resmi ke pangkalan data sekolah.');">
-                            @csrf
-                            <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold py-2">
-                                Terima & Terbitkan Data Siswa
-                            </button>
-                        </form>
-                    @endif
-                @endif
+                <a href="{{ route('admin.ppdb.graduation', ['search' => $registration['account']['email'] ?? '']) }}" class="btn btn-success btn-sm w-100 fw-semibold py-2">Atur Kelulusan & Penempatan</a>
             </div>
         </div>
     </div>

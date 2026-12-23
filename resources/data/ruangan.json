@@ -1,0 +1,1008 @@
+{
+ "judul": "Daftar Peserta Observasi Kesiapan Belajar",
+ "tahun": "2027/2028",
+ "ruangan": [
+  {
+   "ruang": 1,
+   "program": "ICT",
+   "siswa": [
+    {
+     "nama": "Abdiel Muhammad",
+     "jk": "Laki-laki",
+     "asal": "SDN 2 Cigelam"
+    },
+    {
+     "nama": "Darel Athallah Martono",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Dimas Ardhi Priambodo",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Fadhil Arya Salaka",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Faris Ahmad Supriono",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Gibran Askha Alfatih",
+     "jk": "Laki-laki",
+     "asal": "SDIT Ar-Rahman"
+    },
+    {
+     "nama": "Habibi Khairul Zain",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Hauzan Irhab Nabil",
+     "jk": "Laki-laki",
+     "asal": "SD Labschool Purwakarta"
+    },
+    {
+     "nama": "Ibnu Satya Raharja",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Khairy Atallah",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "M Bilal Al Ghifari Hutapea",
+     "jk": "Laki-laki",
+     "asal": "MI Raudhatuttuhid"
+    },
+    {
+     "nama": "Muhammad Adha Dzulmiladain",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Muhammad Fadhil Mubaroq",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Muhammad Hafidz Al Fatih",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Muhammad Rafa Azka Putra",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Muhammad Syakil Gulzar Khairy",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Muhammad Zawir Rafi Arsyad",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Rakha Ramadanish Alkhalify",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Saverio Reynandri Adhyastha",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Sultan Muhammad Noor",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Syailendra Arsakha Hareshananda",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Verfiyan Axel",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Zahwan Muhammad Haikal",
+     "jk": "Laki-laki",
+     "asal": "SDN Cibungur"
+    },
+    {
+     "nama": "Zaki Muttawakil Suanda",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    }
+   ]
+  },
+  {
+   "ruang": 2,
+   "program": "ICT & Tahfizh",
+   "siswa": [
+    {
+     "nama": "Adila Myiesha Rani",
+     "jk": "Perempuan",
+     "asal": "SDN 135 TURANGGA"
+    },
+    {
+     "nama": "Ainayya Thafana Deyanta",
+     "jk": "Perempuan",
+     "asal": "SDN Ciwangi"
+    },
+    {
+     "nama": "Aisyah Hasna Shofiyah",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Aisyah Shafwatul Inayah",
+     "jk": "Perempuan",
+     "asal": "MIS Miftahul Jannah"
+    },
+    {
+     "nama": "Alfaris Adriansyah",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Alluna Belvana Shanum",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Althaf Nabil Mustafa",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Athira Safaraz Purnama",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Azalea Khanza Dzahin",
+     "jk": "Perempuan",
+     "asal": "SD Alam Purwakarta"
+    },
+    {
+     "nama": "Azzam Zereoun Arrayyan",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Daffa Azfar Hadian",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Damara Sela Saputri",
+     "jk": "Perempuan",
+     "asal": "SDN 1 Wantilan"
+    },
+    {
+     "nama": "Dede Hafizh Arrasyid",
+     "jk": "Laki-laki",
+     "asal": "SD PLUS AR-RAUDHAH"
+    },
+    {
+     "nama": "Dhafina Syafa Ayunidya",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Gilby Oryza Jibrani",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Habibi Hamizan Yusuf",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Hamza Al Fayyadh Fathul Wahid",
+     "jk": "Laki-laki",
+     "asal": "SD IT Al bina"
+    },
+    {
+     "nama": "Jihan Anggita Nur Khumaira",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-muhajirin"
+    },
+    {
+     "nama": "Kanza Sophia Adzkia",
+     "jk": "Perempuan",
+     "asal": "SDN 2 CISEUREUH"
+    },
+    {
+     "nama": "Muhammad Arkaan Syadad",
+     "jk": "Laki-laki",
+     "asal": "MI Minhajul Haq"
+    },
+    {
+     "nama": "Muhammad Miftah Fathurrahman",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Muhammad Rais Raina",
+     "jk": "Laki-laki",
+     "asal": "SDN 2 Negri Kaler"
+    },
+    {
+     "nama": "Nabhan Alif Al Husen",
+     "jk": "Laki-laki",
+     "asal": "SDN CIWANGI"
+    },
+    {
+     "nama": "Nabihan Ahmad Ubaidillah",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Nadhira Thafana Azhar",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Radya Rahima Humaira Rr",
+     "jk": "Perempuan",
+     "asal": "SDIT Al Ghozali"
+    },
+    {
+     "nama": "Syafira Azkadina Widiatmoko",
+     "jk": "Perempuan",
+     "asal": "SDI Imam Ahmad bin Hambal"
+    },
+    {
+     "nama": "Syafiyah Zharifah Athiya Setiawan",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    }
+   ]
+  },
+  {
+   "ruang": 3,
+   "program": "Bahasa",
+   "siswa": [
+    {
+     "nama": "Adreena Latasya Rynaldi",
+     "jk": "Perempuan",
+     "asal": "SDS Plus Mutiara Insani"
+    },
+    {
+     "nama": "Al Zahran Djenar Supriyadi",
+     "jk": "Laki-laki",
+     "asal": "SDIT Ar-Rahman"
+    },
+    {
+     "nama": "Alesha Al Raisha Mulyana Putri",
+     "jk": "Perempuan",
+     "asal": "SDIT Al-Bina"
+    },
+    {
+     "nama": "Alesha Putri Inara",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Alifha Aulia Salsabilla Arianto",
+     "jk": "Perempuan",
+     "asal": "SDIT Al-Bina"
+    },
+    {
+     "nama": "Aqeela Erisha Zahira",
+     "jk": "Perempuan",
+     "asal": "SD Alam Purwakarta"
+    },
+    {
+     "nama": "Bilfaqih Daniswara",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Daituqo Akira Shaquille",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Danisha Fahma Sania",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Dewantara Rajendra Wira Freshtiadie",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Fawwaz Alfreda Ardianto",
+     "jk": "Laki-laki",
+     "asal": "SDIT Al-Bina"
+    },
+    {
+     "nama": "Ghina Khaira Wilda",
+     "jk": "Perempuan",
+     "asal": "MIS Miftahul Jannah"
+    },
+    {
+     "nama": "Glenn Aditya Ramadhan",
+     "jk": "Laki-laki",
+     "asal": "SD Alam Purwakarta"
+    },
+    {
+     "nama": "Hilbram Kinan Ar-Rayyan",
+     "jk": "Laki-laki",
+     "asal": "SDIT Al Ghozali"
+    },
+    {
+     "nama": "Irham Syakir Anugrah",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Janoko Radithya Prima Hariyono",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Khairullah Ilyas Muhtarom",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Lintang Almira Hasna Kamil",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Marisa Klafuty",
+     "jk": "Perempuan",
+     "asal": "SDN MUNJULJAYA"
+    },
+    {
+     "nama": "Mirza Ukail Afkar",
+     "jk": "Laki-laki",
+     "asal": "MIS Miftahul Jannah"
+    },
+    {
+     "nama": "Muhamad Fairel Alfaqih",
+     "jk": "Laki-laki",
+     "asal": "SDN CIBUNGUR"
+    },
+    {
+     "nama": "Muhammad Arkaan Attaya Hafidz",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Muhammad Keenan Jamal",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Naura Askanah Ardinputri",
+     "jk": "Perempuan",
+     "asal": "SD IT AMSAR"
+    },
+    {
+     "nama": "Nayla Talita Aji",
+     "jk": "Perempuan",
+     "asal": "SD AL Ma’ruf"
+    },
+    {
+     "nama": "Radya Naufal Rachmansyah",
+     "jk": "Laki-laki",
+     "asal": "SDIT Al Ghozali"
+    },
+    {
+     "nama": "Rakean Narapati",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Rhifky Al Zaris",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Shakira Nabila Azzahra",
+     "jk": "Perempuan",
+     "asal": "SDIT Al-Bina"
+    },
+    {
+     "nama": "Sheen Shazfa Maliha Sudrajat",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Sonya Khumaira Nazzwa",
+     "jk": "Perempuan",
+     "asal": "SD Negeri Cipancur"
+    },
+    {
+     "nama": "Syakilla Naazma Reine Hamdani",
+     "jk": "Perempuan",
+     "asal": "SD Negeri 2 Cilandak"
+    }
+   ]
+  },
+  {
+   "ruang": 4,
+   "program": "Bahasa",
+   "siswa": [
+    {
+     "nama": "Adzkia Alya Zahran",
+     "jk": "Perempuan",
+     "asal": "SDIT Cendekia"
+    },
+    {
+     "nama": "Alaric Ghifari Al Harits",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Alifa Dzakiyya Talita",
+     "jk": "Perempuan",
+     "asal": "SDIT Cendekia"
+    },
+    {
+     "nama": "Alyameera yuandhita larasati",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Alzena Shafa Dano Ali",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Anargya Gamma Al Huda",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Andara Septya Dheka",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Anindya Queensa Aisyafia",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Aqila Shafiyyah Kurniawan",
+     "jk": "Perempuan",
+     "asal": "SDIT Ali Bin Abi Thalib"
+    },
+    {
+     "nama": "Avia Annur Aini",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Azzahra Dewi Shinta",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Basyasya fatia zalfa",
+     "jk": "Perempuan",
+     "asal": "MIS MIFTAHUL JANNAH"
+    },
+    {
+     "nama": "Bella Ardellia Kriswantoro",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Ceisya Natya Zameena",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Citra Dahayu Atmawati",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Dzaliqa Ciptana Dewi Murdagiri",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Fathiya Arsyila Ash Shafiyah",
+     "jk": "Perempuan",
+     "asal": "SD ISLAM AL AZHAR 50 BANDAR LAMPUNG"
+    },
+    {
+     "nama": "Ghaitsa Azzalea Qaireen",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Kalanna Tsaga Odellya Nugroho",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Ken Alena Rachman",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Khairunnisa Safeeya Putri",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Khalila Abinaya Mauku",
+     "jk": "Perempuan",
+     "asal": "SDIT Cendekia"
+    },
+    {
+     "nama": "Kirana Almira Farhani",
+     "jk": "Perempuan",
+     "asal": "SDIT Al-Bina"
+    },
+    {
+     "nama": "M. Fabian Afakhri",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Masyanda",
+     "jk": "Perempuan",
+     "asal": "MIS Miftahul Jannah"
+    },
+    {
+     "nama": "Mikaila Aisyah Farhana",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Muammar Keenan Aldevaro Effendi",
+     "jk": "Laki-laki",
+     "asal": "SD Alam Purwakarta"
+    },
+    {
+     "nama": "Muhammad Zeeshan Ahza Attaya",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Naura Melody",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Raziq Hannan Budiman",
+     "jk": "Laki-laki",
+     "asal": "SDIT Al-Bina"
+    }
+   ]
+  },
+  {
+   "ruang": 5,
+   "program": "Reguler",
+   "siswa": [
+    {
+     "nama": "Abimanyu Alzavi",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Adzkia Samha Saufa",
+     "jk": "Perempuan",
+     "asal": "MIS Miftahul Jannah"
+    },
+    {
+     "nama": "Ardios Febri Tama",
+     "jk": "Laki-laki",
+     "asal": "SDN 9 CISEUREUH"
+    },
+    {
+     "nama": "Athifa Fahma Arrifda",
+     "jk": "Perempuan",
+     "asal": "SDIT Cendekia"
+    },
+    {
+     "nama": "Avika Pricillia",
+     "jk": "Perempuan",
+     "asal": "SD Islam Al-Muhsin"
+    },
+    {
+     "nama": "Bintang Abinaya Sudrajat",
+     "jk": "Laki-laki",
+     "asal": "SD Mutiara Hati"
+    },
+    {
+     "nama": "Cairo Isnain Khalifa Rahlan",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Danu Muhammad Putra Setiawan",
+     "jk": "Laki-laki",
+     "asal": "MI Minhajul Haq"
+    },
+    {
+     "nama": "Diva Nayla Aura Putri",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Fathir Ardiansyah",
+     "jk": "Laki-laki",
+     "asal": "Mi raudhatuttuhid"
+    },
+    {
+     "nama": "Khanza Naifa Alesha Fahira",
+     "jk": "Perempuan",
+     "asal": "SDIT Al Ghozali"
+    },
+    {
+     "nama": "M. Khairan Jinan Azmi",
+     "jk": "Laki-laki",
+     "asal": "SDIT Al Ghozali"
+    },
+    {
+     "nama": "Muhammad Afgan Alghifari",
+     "jk": "Laki-laki",
+     "asal": "SDN EKOLOGI KAHURIPAN PADJADJARAN"
+    },
+    {
+     "nama": "Muhammad Athar",
+     "jk": "Laki-laki",
+     "asal": "SDIT Ali Bin Abi Thalib"
+    },
+    {
+     "nama": "Muhammad Bagaspati Ramadian",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Muhammad Satria Pradipta Amzari",
+     "jk": "Laki-laki",
+     "asal": "SD ISLAM AL-MUHSIN"
+    },
+    {
+     "nama": "Muhammad Zhafran Widy Khairy",
+     "jk": "Laki-laki",
+     "asal": "SDIT Al-Manar"
+    },
+    {
+     "nama": "Naufal Rasyid Ramadhani",
+     "jk": "Laki-laki",
+     "asal": "SDIT Al-Bina"
+    },
+    {
+     "nama": "Naura Nazhifa",
+     "jk": "Perempuan",
+     "asal": "SDN 2 MULYAMEKAR"
+    },
+    {
+     "nama": "Nayla Fatimatuzzahra Najmatunnisa",
+     "jk": "Perempuan",
+     "asal": "SD Islam Al-Muhsin"
+    },
+    {
+     "nama": "Nazia Putri Maritza",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Rumaisha Ghaziyah Arryyashi",
+     "jk": "Perempuan",
+     "asal": "SD Islam Al-Muhsin"
+    },
+    {
+     "nama": "Syakira Putri Handoko",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Syaza Annisa Shidqia",
+     "jk": "Perempuan",
+     "asal": "SDIT AL GHOZALI"
+    },
+    {
+     "nama": "Vania Karunia Dewi",
+     "jk": "Perempuan",
+     "asal": "SDN 2 Cigelam"
+    },
+    {
+     "nama": "Velyn Ayunda Ramadhani",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Zahra Ahyasha Maulida",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    }
+   ]
+  },
+  {
+   "ruang": 6,
+   "program": "Reguler",
+   "siswa": [
+    {
+     "nama": "Aditya Rifki Hidayat",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Agra Fathiyya Rohanda",
+     "jk": "Perempuan",
+     "asal": "SDIT Al-Bina"
+    },
+    {
+     "nama": "Aleysha Qonita Zahra",
+     "jk": "Perempuan",
+     "asal": "SDIT Al Ghozali"
+    },
+    {
+     "nama": "Anindita Khairinniswa",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Annisha Indira Saputri",
+     "jk": "Perempuan",
+     "asal": "SDN 6 Ciseureuh"
+    },
+    {
+     "nama": "Dwi Pradipta Sabti Nugraha",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Dzikri Buhairil Ma'Arif",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Fatih Raihan Ahmad",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Ghina Khansa Aliza",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Hafiza Khaira Lubna",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Haikal Hanan Raziq Yudia",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Kayla Zahra Salsabilah",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Khalila Cinthia Arasya",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Khalisa Naura Adzkiya",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Kinara khoirunnisa wardoyo",
+     "jk": "Perempuan",
+     "asal": "SDS 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Maura Meidifa Putri",
+     "jk": "Perempuan",
+     "asal": "SDN Ciwangi"
+    },
+    {
+     "nama": "Muhamad Akmal Atallah",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Muhammad Algazali Adzkan",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Nabil Almer Ahza Almubarok",
+     "jk": "Laki-laki",
+     "asal": "SDIT Al-Bina"
+    },
+    {
+     "nama": "Nadine Thafana Rasdan",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Naya Hafizhah Salamah",
+     "jk": "Perempuan",
+     "asal": "SDN CILEGONG"
+    },
+    {
+     "nama": "Raffa Nur Aliyan",
+     "jk": "Laki-laki",
+     "asal": "SDIT Al-Bina"
+    },
+    {
+     "nama": "Raihana Azkiya",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Salman Al Farisyi",
+     "jk": "Laki-laki",
+     "asal": "SDIT Al-Bina"
+    },
+    {
+     "nama": "Sayyidati Sya'Bania",
+     "jk": "Perempuan",
+     "asal": "SDN 7 Ciseureuh"
+    },
+    {
+     "nama": "Sheryl Dyandra Salsabila",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Zainab Fahma Mufidah",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    }
+   ]
+  },
+  {
+   "ruang": 7,
+   "program": "Reguler",
+   "siswa": [
+    {
+     "nama": "Abdillah Shalih Kusuma",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Abudzar Alghifari Harun Agustin",
+     "jk": "Laki-laki",
+     "asal": "SDIT AL BASHIIRAH"
+    },
+    {
+     "nama": "Ajeng Pramesti Melianto",
+     "jk": "Perempuan",
+     "asal": "SDN 6 Ciseureuh"
+    },
+    {
+     "nama": "Amarra Deviandra",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Andara Felisya Ardani",
+     "jk": "Perempuan",
+     "asal": "SDN 1 Wantilan"
+    },
+    {
+     "nama": "Anindita Putri",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Annisa Hanifa Humaira",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Ararya Kenzie Ramadhan",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Ardhi Hanif Al Farizi",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Athar Rayyan Indrayana",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Cendekia Jabaraka",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 1 Al-Muhajirin"
+    },
+    {
+     "nama": "Elvitto Surya Villanova",
+     "jk": "Laki-laki",
+     "asal": "SDN CIWANGI"
+    },
+    {
+     "nama": "Farisya Ayska Kanaya",
+     "jk": "Perempuan",
+     "asal": "SDIT AL-MANAR"
+    },
+    {
+     "nama": "Farrel Trunojoyo",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Fathiya Aliyana Putri Gumelar",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Hasna Putri Prayati",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Kenzie Alpharo Rahman",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 3 Al-Muhajirin"
+    },
+    {
+     "nama": "Khalif Rifda Sakila",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Muchamad Zafran Hamizan",
+     "jk": "Laki-laki",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Muhammad Aldifha Sidqi Musyaffa",
+     "jk": "Laki-laki",
+     "asal": "SDN SUKADAYA"
+    },
+    {
+     "nama": "Naura Adzra Ramadhan",
+     "jk": "Perempuan",
+     "asal": "SDN 1 Wantilan"
+    },
+    {
+     "nama": "Raihan Satria Ar'Rasyid",
+     "jk": "Laki-laki",
+     "asal": "MIS Miftahul Jannah"
+    },
+    {
+     "nama": "Rasendrya Xaviera Kasmir",
+     "jk": "Perempuan",
+     "asal": "SDS Plus 2 Al-Muhajirin"
+    },
+    {
+     "nama": "Talitha Samha Saufa",
+     "jk": "Perempuan",
+     "asal": "MIS Miftahul Jannah"
+    }
+   ]
+  }
+ ]
+}

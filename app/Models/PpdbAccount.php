@@ -38,6 +38,23 @@ class PpdbAccount extends Model
         'last_synced_at' => 'datetime',
     ];
 
+    /** Pendaftaran milik siswa yang sedang login. */
+    public static function currentRegistration(): ?PpdbRegistration
+    {
+        $accountId = session('account_id');
+        $email = session('email');
+
+        if (!$accountId && !$email) {
+            return null;
+        }
+
+        return static::with('registration')
+            ->where(fn ($query) => $accountId
+                ? $query->where('id', $accountId)->orWhere('remote_id', $accountId)
+                : $query->where('email', $email))
+            ->first()?->registration;
+    }
+
     public function registration()
     {
         return $this->hasOne(PpdbRegistration::class, 'account_id');

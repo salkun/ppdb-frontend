@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PpdbAccount;
 use App\Models\PpdbRegistration;
+use App\Services\GraduationService;
 use App\Support\AnnouncementSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -35,6 +36,7 @@ class DashboardController extends Controller
 
             if ($localAccount && $localAccount->registration) {
                 $reg = $localAccount->registration;
+                $graduation = app(GraduationService::class)->resultFor($reg);
                 $registration = [
                     'id' => $reg->remote_id ?: $reg->id,
                     'account_id' => $reg->account_id,
@@ -44,7 +46,8 @@ class DashboardController extends Controller
                     'payment_proof_path' => $reg->payment_proof_path,
                     'payment_verified_at' => $reg->payment_verified_at ? $reg->payment_verified_at->toIso8601String() : null,
                     'payment_verified_by' => $reg->payment_verified_by,
-                    'registration_status' => $reg->registration_status,
+                    // Siswa tidak membaca kolom registration_status, agar hasil tidak bocor sebelum jadwal.
+                    'registration_status' => $graduation ? ($graduation['passed'] ? 'accepted' : 'rejected') : 'pending',
                     'form_data' => is_array($reg->form_data) ? $reg->form_data : (json_decode($reg->form_data ?? '', true) ?: []),
                     'student_id' => $reg->student_id,
                     'created_at' => $reg->created_at ? $reg->created_at->toIso8601String() : now()->toIso8601String(),
@@ -59,6 +62,8 @@ class DashboardController extends Controller
                         'email' => $localAccount->email,
                     ],
                     'announcement' => $announcement,
+                    'graduation' => $graduation,
+                    'graduationUnseen' => $graduation && !$reg->graduation_seen_at,
                 ]);
             }
 
